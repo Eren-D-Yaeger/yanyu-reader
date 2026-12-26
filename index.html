@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta name="yanyu-build" content="b3eed513fc77c620"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold">
+<head><meta name="yanyu-build" content="e465d64629a3cba4"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
@@ -821,7 +821,7 @@ html.editing,html.editing body{overflow:hidden;overscroll-behavior:none}
   .yxIntro small{font-size:11px}
   .yxLead{gap:4px}
   .yxHeading{gap:4px}
-  .paperFoot [data-yx="primary"]{gap:4px;padding-inline:10px}
+  .paperFoot [data-reading-main]{gap:4px;padding-inline:10px}
 }
 .yxBadge{color:#a21b34;background:#ffeff1;font-size:11px;font-weight:600;line-height:1;display:inline-block;vertical-align:2px;border-radius:5px;padding:4px 5px;margin-right:5px}
 
@@ -5384,7 +5384,7 @@ const readingDesk=(()=>{
     const source=quote?action('quote','对照原句 '+icon('next'),
       `aria-expanded="${Boolean(s.quoted)}" aria-controls="yxQuote"`):'<span>'+mode+' · '+(s.meta?.pages||ref.pages)+' 页</span>'
     const target=page?page-1:ref.i
-    const jump=s.busy?action('cancel','取消加载'):!s.directory&&(s.file||s.meta||canRequest(s.paper))?
+    const jump=!s.busy&&!s.directory&&(s.file||s.meta||canRequest(s.paper))?
       action('passage',label+icon('next'),`data-pos="${target}" aria-label="${page?label:'读这段原文，定位到第 '+(target+1)+' 节'}"`):''
     const adjacent=shortcuts(s.meta).find(x=>x.name==='方法'||x.name==='结果分析')
     const gallery=s.meta?.gallery
@@ -5478,7 +5478,7 @@ const readingDesk=(()=>{
   }
   function renderOffer(s){
     if(!valid(s))return
-    const place=at('#yxOffer'),main=at('[data-yx="primary"]')
+    const place=at('#yxOffer'),main=at('[data-reading-main]')
     if(!place||!main)return
     const more=memory(s.paper)
     const previous=!s.own&&more.key===cacheKey(s.paper)&&(more.i>0||more.top>80)
@@ -5490,7 +5490,7 @@ const readingDesk=(()=>{
     const open=canRequest(s.paper)
     const ref=reference(s)
     const help=s.busy?(s.slow?'来源响应较慢。可以继续往下读，换篇会停止加载。':s.requestPage?
-      '正在打开原文第 '+s.requestPage+' 页。你可以先往下读。':'正在查找公开版本，可以继续读。'):s.note||''
+      '正在打开原文第 '+s.requestPage+' 页。你可以先往下读。':s.meta?.pm?'正在加载原版 PDF…':'正在查找公开版本，可以继续读。'):s.note||''
     let title='找正文'
     if(s.opened)title='回导读'
     else if(s.busy)title='取消加载'
@@ -5501,6 +5501,9 @@ const readingDesk=(()=>{
     else if(s.failed||!open)title='本机 PDF'
     else if(wholeCopies.has(s.paper.id))title=cloudText(s.paper.id)?'读全文':'读原版'
     else if(mode(s)==='在线原文')title='读原文'
+    // One persistent cancellation control remains available even when the
+    // progress line scrolls out of view.
+    main.dataset.yx=s.busy&&!s.opened?'cancel':'primary'
     main.innerHTML=(s.busy?'':icon(s.opened?'prev':'book'))+title
     main.setAttribute('aria-label',s.pending&&!s.opened?'原文已就绪，打开'+(s.pending.pos!=null?'第 '+(s.pending.pos+1)+' 页':'正文'):title)
     main.toggleAttribute('data-ready',!!s.pending&&!s.opened)
@@ -5510,7 +5513,7 @@ const readingDesk=(()=>{
     const front=compact?'':
       known?`<div class="yxLead">${action('go',icon('book')+'<strong>'+mode(s)+'</strong><small>'+sub+'</small>'+icon('next'),'class="yxIntro"')}${browse}</div>
       <div class="yxPaths">${shortcuts(s.meta).map(jumpTo).join('')}</div>`:
-      `<div class="yxLead">${s.busy?action('cancel','取消加载'):
+      `<div class="yxLead">${s.busy?'<span>'+esc(mode(s))+'</span>':
          open?action('go',icon('book')+(s.failed?'重试':s.directory?'再查正文':mode(s))+icon('next'),'class="yxIntro"'):
           '<span class="yxNone">'+(s.paper.abstract?'仅有摘要节选':'暂无随附正文')+'</span>'}${browse}</div>`
     const current=place.querySelector('.yxDirectory details')
@@ -5561,7 +5564,6 @@ const readingDesk=(()=>{
   function stop(s){
     s.seq++
     s.abort?.abort()
-    clearTimeout(s.timer)
     clearTimeout(s.slowTimer)
     s.busy=false
     s.working=false
@@ -5590,16 +5592,23 @@ const readingDesk=(()=>{
       return {xml,data:xml?await r.json():await r.arrayBuffer()}
     },released||localService&&wholeCopies.has(p.id))
   }
+  function showTransfer(s,seq){
+    return amount=>{
+      if(!valid(s)||s.seq!==seq||!s.busy)return
+      clearTimeout(s.slowTimer)
+      const msg=at('.yxMessage')
+      if(msg)msg.textContent='正在加载原文 · '+amount
+    }
+  }
   async function remote(s,seq){
     const p=s.paper
     if(!navigator.onLine&&!(localService&&wholeCopies.has(p.id)))throw Error('offline')
     const controller=s.abort=new AbortController()
-    const opts={credentials:'omit',signal:controller.signal,referrerPolicy:'no-referrer'}
+    const opts={credentials:'omit',controller,idle:35000,progress:showTransfer(s,seq),referrerPolicy:'no-referrer'}
     const viaApp=localService&&!(p.publicLookup&&p.source==='arXiv'&&direct(p)&&!wholeCopies.has(p.id))
     if(viaApp)opts.headers={'x-yanyu':'reader'}
     const addr=viaApp?textRequest(p):direct(p)
     if(!addr)throw Error('none')
-    s.timer=setTimeout(()=>controller.abort(),35000)
     s.slowTimer=setTimeout(()=>{
       if(!valid(s)||s.seq!==seq||!s.busy)return
       s.slow=true
@@ -5630,15 +5639,16 @@ const readingDesk=(()=>{
         s.file=data
       }
       s.unsaved={type:xml?'xml':'pdf',data}
-    }finally{if(s.seq===seq){clearTimeout(s.timer);clearTimeout(s.slowTimer)}}
+    }finally{if(s.seq===seq)clearTimeout(s.slowTimer)}
   }
   function hasPDF(buffer){
     return new TextDecoder().decode(new Uint8Array(buffer,0,Math.min(1024,buffer.byteLength))).includes('%PDF-')
   }
-  async function loadPreprint(input,signal){
+  async function loadPreprint(input,controller,progress){
+    const {signal}=controller
     const link=literature.preprintLink(input)
     if(!link)throw Error('identifier')
-    const {data}=await readerPayload({},link.pdf,{credentials:'omit',referrerPolicy:'no-referrer',signal},true)
+    const {data}=await readerPayload({},link.pdf,{credentials:'omit',referrerPolicy:'no-referrer',controller,progress},true)
     if(!hasPDF(data)||signal.aborted)throw Error('none')
     const pdf=makePaperPDF(await pdfjs(),new Uint8Array(data.slice(0)))
     try{
@@ -5778,7 +5788,7 @@ const readingDesk=(()=>{
     const label=info?`原版 PDF · ${info.pages} 页`:'查看原版 PDF'
     const source=anchor('https://pmc.ncbi.nlm.nih.gov/articles/'+s.meta.pm+'/','原站阅读')
     const supported=localService||!!(info&&hosted.has(s.paper.id))
-    const button=s.busy?action('cancel','取消加载'):supported?action('original',label+' '+icon('next')):source
+    const button=s.busy?'<span>'+esc(label)+'</span>':supported?action('original',label+' '+icon('next')):source
     return `<div class="originalEdition"><span>${s.meta.toc.length} 节选读</span>${button}${s.originalError&&supported?source:''}</div>`
   }
   function restoreEdition(s){
@@ -5808,9 +5818,8 @@ const readingDesk=(()=>{
       if(!warm){
         if(!navigator.onLine&&!(localService&&wholeCopies.has(s.paper.id)))throw Error('offline')
         const addr=localService?textRequest(s.paper,true):'publications/'+s.meta.pm+'.1.pdf'
-        s.timer=setTimeout(()=>ctrl.abort(),36000)
         const copy=await readerPayload(s.paper,addr,{headers:localService?{'x-yanyu':'reader'}:{},credentials:'omit',
-          referrerPolicy:'no-referrer',redirect:'error',signal:ctrl.signal},true)
+          referrerPolicy:'no-referrer',redirect:'error',controller:ctrl,progress:showTransfer(s,seq)},true)
         data=copy.data
       }
       if(!alive())return
@@ -5849,7 +5858,7 @@ const readingDesk=(()=>{
         e.message==='offline'?'尚未缓存原版。联网后可重试，分节稿仍可读。':'未能打开原版。可继续读分节稿，或到原站查看。'
       if(!visibleOffer())toast(s.note)
     }finally{
-      if(alive()){clearTimeout(s.timer);s.busy=s.working=false;renderOffer(s)}
+      if(alive()){s.busy=s.working=false;renderOffer(s)}
     }
   }
   function enter(s){
@@ -6319,7 +6328,7 @@ const readingDesk=(()=>{
   }
   function toolbar(waiting){
     return waiting?action('skip','看解读','class="solid" data-action="skipQuestion"'):
-      action('outline',icon('book')+'目录')+clippings.tools(active)+action('primary',icon('book')+'读正文','class="solid" aria-expanded="false"')+
+      action('outline',icon('book')+'目录')+clippings.tools(active)+action('primary',icon('book')+'读正文','class="solid" data-reading-main aria-expanded="false"')+
         action('advance','下一节','hidden')
   }
   function offer(){return '<div id="yxOffer"></div>'+fileInput}
@@ -7849,10 +7858,13 @@ const folio=(()=>{
     inFlight={plan,input,ctrl}
     plan.web={busy:true,direct:true,message:'正在从 arXiv 打开原版 PDF…'}
     showSearch(plan)
-    const timer=setTimeout(()=>ctrl.abort(),36000)
     let copy
     try{
-      copy=await readingDesk.loadPreprint(alternate||input,ctrl.signal)
+      copy=await readingDesk.loadPreprint(alternate||input,ctrl,amount=>{
+        if(inFlight?.ctrl!==ctrl||currentPlan!==plan||input!==query.value)return
+        plan.web.message='正在打开 arXiv 原版 · '+amount
+        showSearch(plan)
+      })
       if(inFlight?.ctrl!==ctrl||currentPlan!==plan||input!==query.value||reader.open||panel.open||reel.open)return
       const p=known||importPaper(copy.raw)
       if(!p)throw Error('record')
@@ -7870,7 +7882,6 @@ const folio=(()=>{
     }catch{
       if(inFlight?.ctrl===ctrl)plan.web={alternate,message:'暂时打不开这份 arXiv 原版。可核对编号和版本，或另查题录。'}
     }finally{
-      clearTimeout(timer)
       copy?.pdf.destroy()
       if(inFlight?.ctrl===ctrl){
         inFlight=null
@@ -8393,24 +8404,53 @@ const cloudCopies=new Map()
 // Read the body within the retry scope. Connections may break after headers.
 // Only our catalog and selected verified copies opt in. A missing document,
 // rate limit, aborted session or identity error must not cause another fetch.
-async function readResource(addr,opts,decode,reconnect=false){
-  const delays=reconnect?[350,1050,2200]:[]
-  for(;;){
-    if(opts.signal.aborted)throw new DOMException('Cancelled','AbortError')
-    let interrupted=false
-    try{
-      const response=await fetch(addr,opts)
-      if(!response.ok){
-        interrupted=[408,500,502,503,504].includes(response.status)
-        throw Error(response.status===404?'none':'network')
-      }
-      return await decode(response)
-    }catch(error){
-      if(opts.signal.aborted||!delays.length||(!interrupted&&!(error instanceof TypeError)))throw error
-      await new Promise(resolve=>setTimeout(resolve,delays.shift()))
-      opts={...opts,cache:'reload'}
-    }
+async function readResource(addr,{controller=new AbortController(),idle=36000,progress,...init},decode,reconnect=false){
+  // A large article can take minutes over a mobile link. Limit silence, not
+  // total elapsed time. Cancellation still belongs to the reading session.
+  let opts={...init,signal:controller.signal}
+  let active=performance.now(),shown=active
+  function check(){
+    const left=idle-(performance.now()-active)
+    if(left>0)timer=setTimeout(check,left)
+    else controller.abort()
   }
+  let timer=setTimeout(check,idle)
+  const receive=response=>{
+    active=performance.now()
+    if(!response.body?.pipeThrough||typeof TransformStream!=='function')return response
+    const total=response.headers.has('content-encoding')?0:Number(response.headers.get('content-length'))
+    let received=0
+    const meter=new TransformStream({transform(chunk,out){
+      received+=chunk.byteLength
+      active=performance.now()
+      if(progress&&!controller.signal.aborted&&active-shown>=1500){
+        shown=active
+        const size=received>=1000000?(received/1000000).toFixed(1)+' MB':Math.ceil(received/1000)+' KB'
+        progress(total>=received?Math.floor(100*received/total)+'% · '+size:size)
+      }
+      out.enqueue(chunk)
+    }})
+    return new Response(response.body.pipeThrough(meter),{headers:response.headers})
+  }
+  const delays=reconnect?[350,1050,2200]:[]
+  try{
+    for(;;){
+      if(opts.signal.aborted)throw new DOMException('Cancelled','AbortError')
+      let interrupted=false
+      try{
+        const response=await fetch(addr,opts)
+        if(!response.ok){
+          interrupted=[408,500,502,503,504].includes(response.status)
+          throw Error(response.status===404?'none':'network')
+        }
+        return await decode(receive(response))
+      }catch(error){
+        if(opts.signal.aborted||!delays.length||(!interrupted&&!(error instanceof TypeError)))throw error
+        await new Promise(resolve=>setTimeout(resolve,delays.shift()))
+        opts={...opts,cache:'reload'}
+      }
+    }
+  }finally{clearTimeout(timer)}
 }
 function cloudText(id){return cloudCopies.get(id)?.kind==='text'}
 function cloudHref(id){
@@ -8476,9 +8516,8 @@ async function recentOpenPapers(stamp){
 async function liveDocument(p,opts){
   const c=cloudCopies.get(p.id)
   if(!c.live)return cloudDocument(p,await readResource(c.addr,opts,r=>r.json(),true))
-  const reply=await fetch(c.addr,opts)
-  if(!reply.ok)throw Error('none')
-  const doc=new DOMParser().parseFromString(await reply.text(),'application/xml')
+  const xml=await readResource(c.addr,opts,r=>r.text())
+  const doc=new DOMParser().parseFromString(xml,'application/xml')
   const body=doc.querySelector('article > body')
   const doi=doc.querySelector('article-meta article-id[pub-id-type="doi"]')?.textContent.trim().toLowerCase()
   const rights=doc.querySelector('article-meta permissions')
@@ -8498,7 +8537,7 @@ const appUpdates=(()=>{
     if(!hosted||indexing||Date.now()-lastIndex<3600000)return
     indexing=true
     try{
-      const get=name=>readResource(name,{credentials:'omit',cache:'no-cache',signal:AbortSignal.timeout(30000)},r=>r.json(),true)
+      const get=name=>readResource(name,{credentials:'omit',cache:'no-cache',idle:30000},r=>r.json(),true)
       const [records,extra]=await Promise.all([get('catalog.json'),get('cloud.json').catch(()=>null)])
       if(!Array.isArray(records))return
       const merged=new Map(records.map(r=>[r.id,r]))
