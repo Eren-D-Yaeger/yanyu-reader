@@ -1,7 +1,7 @@
 // Cache only this reader's public shell and material served under its own path.
 const scope=new URL(self.registration.scope)
 const prefix='yanyu-public-'+scope.pathname+'-'
-const name=prefix+'26be424d29a4029f'
+const name=prefix+'a1b87d6d06e6d807'
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(name)
   await cache.add(new Request(new URL('./',scope),{cache:'reload'}))
@@ -16,7 +16,7 @@ self.addEventListener('fetch',event=>{
   if(req.method!=='GET'||url.origin!==scope.origin||!url.pathname.startsWith(scope.pathname))return
   const path=url.pathname.slice(scope.pathname.length)
   const shell=path===''||path==='index.html'
-  if(!shell&&!/^(catalog\.json|icon-(192|512)\.png|manifest\.webmanifest|publications\/PMC\d+\.1\.pdf)$/.test(path))return
+  if(!shell&&!/^(catalog\.json|cloud\.json|texts\/[a-f0-9]{64}\.json|archive\/[a-f0-9]{64}\.pdf|icon-(192|512)\.png|manifest\.webmanifest|publications\/PMC\d+\.1\.pdf)$/.test(path))return
   if(req.headers.has('Range'))return
   event.respondWith((async()=>{
     const cache=await caches.open(name)

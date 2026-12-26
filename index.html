@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta name="yanyu-build" content="26be424d29a4029f"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold">
+<head><meta name="yanyu-build" content="a1b87d6d06e6d807"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
@@ -1103,28 +1103,6 @@ body.twoColumns .card .heart{margin-right:0}
 .folioList .folioActions button svg{width:18px;height:18px}
 .folioList .folioActions .folioGuess{font-size:14px;color:var(--accent);margin-inline:8px 15px}
 .folioList .folioActions button:is([aria-pressed=true],:hover){color:var(--accent)}
-.folioList .folioActions .folioReadNow{display:inline-flex;align-items:center;gap:6px;margin-inline:8px 15px;color:var(--green);font-size:15px;font-weight:600}
-.folioList .folioActions .folioReadNow[hidden]{display:none}
-#panel:has(#wholeList){height:min(90dvh,830px)}
-#wholeList .wholeFind{position:sticky;top:-4px;z-index:2;display:flex;align-items:center;gap:12px;padding:8px 0;background:var(--paper,#fff);border-bottom:1px solid var(--rule)}
-#wholeList .wholeFind label{display:flex;align-items:center;gap:4px;min-width:0;flex:1}
-#wholeList .wholeFind svg{flex:none;width:19px;height:19px;color:var(--muted)}
-#panel .wholeFind input{flex:1;width:100%;padding:6px;border:0;background:transparent;border-radius:3px}
-#panel .wholeFind input:focus-visible{outline:2px solid var(--green)}
-#wholeCount{flex:none;color:var(--green);font-size:13px;font-variant-numeric:tabular-nums}
-#wholeList .explain{font-size:13px;line-height:1.6;margin:7px 0;color:var(--muted)}
-#wholeInfo{padding:4px 0}
-#wholeList .wholeEmpty{padding:20px 0}
-#wholeRows .wholeRow{contain-intrinsic-size:auto 103px}
-#wholeRows .wholeRow button span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font:600 15px/1.45 var(--book)}
-#wholeList:has(#wholeInfo[hidden]) .wholeRow button span{display:block}
-#wholeRows .wholeRow small{display:block;color:var(--muted);font-size:12px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:380px){
-  #wholeList .wholeFind{gap:4px}
-  #wholeList .wholeFind svg{display:none}
-  #wholeRows .wholeRow{gap:8px}
-  #wholeRows .wholeFile{font-size:12px}
-}
 @media(min-width:761px){
   body.folioMode #feed.folioList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;gap:0 clamp(24px,4vw,60px)}
   .folioList .folioStory{display:flex;flex-direction:column;align-self:stretch;justify-content:space-between;padding:24px 0 14px}
@@ -1282,13 +1260,7 @@ body.twoColumns .card .heart{margin-right:0}
 #reader .yxGuide,#reader .readCaution,#reader .noExcerpt{border-radius:0;background:transparent;border-left:2px solid var(--rule);padding:2px 0 2px 13px;font-size:14px;line-height:1.8;color:var(--muted)}
 #reader .yxPage h3{font:700 26px/1.32 Georgia,var(--book);letter-spacing:-.28px}
 #reader .yxWords .yxPage > p[data-line]{font-family:Georgia,var(--book);line-height:1.86;color:var(--ink)}
-#reader .yxPage mark[data-editor]{background:#ffecaa;color:var(--ink);cursor:pointer}
-#reader .yxPage mark[data-editor]:focus-visible{outline:2px solid var(--green)}
-#reader .yxPage mark[data-editor]:hover{box-shadow:inset 0 -1px #ad8029}
-#reader .yxGuide:has(.clipQuick) button{display:inline-flex;align-items:center;min-height:44px;margin-right:16px}
-#reader .yxGuide button.clipQuick{color:var(--ink);font-weight:500;gap:6px;margin-right:0}
-.clipQuick:before{content:"";width:14px;height:10px;background:#ffecaa;box-shadow:inset 0 -1px #ad8029}
-.clipQuick[aria-pressed=true]:before{background:#d6e9dc;box-shadow:inset 0 -1px var(--green)}
+#reader .yxPage mark[data-editor]{background:#ffecaa;color:var(--ink)}
 #reader .paperFoot{min-width:0;justify-content:space-between;align-items:center;gap:3px;padding-inline:15px;border-color:var(--rule)}
 #reader .paperFoot button{min-width:40px;min-height:44px;flex:none;gap:4px;white-space:nowrap;font-size:14px;color:var(--muted)}
 #reader .paperFoot button svg{width:18px;height:18px}
@@ -1308,7 +1280,7 @@ body.twoColumns .card .heart{margin-right:0}
 #reader.clipPen [data-excerpt]{cursor:text;outline:1px dotted #b6b7af;outline-offset:4px}
 #reader mark[data-clip-id]{background:#d6e9dc;color:#20372a;box-shadow:inset 0 -1px var(--green);cursor:pointer}
 #reader mark[data-kind="疑问"]{background:#fadfd6;color:#462b24;box-shadow:inset 0 -1px var(--accent)}
-#reader mark[data-clip-id].clipCurrent{box-shadow:inset 0 -2px var(--green)}
+#reader mark[data-clip-id].clipCurrent{outline:2px solid var(--green);outline-offset:2px}
 #reader .readerNote{text-align:left;display:block;width:100%;color:var(--ink);padding:4px 0 4px 14px;border-left:2px solid var(--accent);line-height:1.7;font-size:14px;margin:13px 0 21px;overflow-wrap:anywhere}
 .readerNote small,.readerNote span{display:block;white-space:pre-wrap}
 .readerNote small{font-size:13px;margin-bottom:5px;color:var(--accent)}
@@ -3117,23 +3089,6 @@ const literature=(()=>{
     return {kind:'text',term:fold(q).replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
   }
   function terms(key){return [...new Set(key.split(/\s+/).filter(Boolean))]}
-  // Local discovery accepts short Chinese questions. Split only when at least
-  // two meaningful words remain. Keep single-character scientific terms (碳,
-  // 氮, etc.) and never send a rewritten query to a public search provider.
-  const tokenizer=globalThis.Intl?.Segmenter&&new Intl.Segmenter('zh',{granularity:'word'})
-  const ignored=new Set(['会','吗','呢','的','和','与','是','在','了','对','有','能','如何','是否','真的','怎么','什么','为什么','可以','能不能'])
-  let lastKey,lastWords
-  function words(key){
-    if(key===lastKey)return lastWords
-    let list=terms(key)
-    if(tokenizer&&/^\p{Script=Han}{4,40}$/u.test(key)){
-      const split=Array.from(tokenizer.segment(key),t=>t.segment).filter(k=>!ignored.has(k))
-      if(split.filter(t=>t.length>=2).length>=2)list=[...new Set(split)]
-    }
-    lastKey=key
-    return lastWords=list
-  }
-  const normalizedText=new WeakMap()
   function hay(p,more=''){
     const pm=p.url?.match(/pubmed\.ncbi\.nlm\.nih\.gov\/(\d+)/)?.[1]
     return [p.title,p.original,p.author,p.journal,p.year,p.category,p.doi,p.url,p.summary,p.method,p.limit,p.source,
@@ -3150,19 +3105,15 @@ const literature=(()=>{
       if(/^pmc\d+$/.test(key))return normalized.split(/[^a-z0-9]+/).includes(key)
       return normalized.includes(key)
     }
-    let cached=normalizedText.get(p)
-    if(!cached||cached.raw!==text){
-      cached={raw:text,full:plain(text)}
-      normalizedText.set(p,cached)
-    }
-    return words(key).every(t=>cached.full.includes(plain(t)))
+    const full=plain(text)
+    return terms(key).every(t=>full.includes(plain(t)))
   }
   function score(p,term){
     const q=plain(term),t=plain(p.original),label=plain(p.title)
     if(!q)return 0
     if(t===q||label===q||fold(p.doi)===term)return 150
     if(t.includes(q)||label.includes(q))return 105
-    if(words(term).every(k=>t.includes(plain(k))||label.includes(plain(k))))return 90
+    if(terms(term).every(k=>t.includes(plain(k))||label.includes(plain(k))))return 90
     if(plain(p.author).includes(q))return 65
     return 30
   }
@@ -3254,7 +3205,7 @@ const literature=(()=>{
     if(!r.ok)throw Error(r.status===429?'busy':'network')
     return records(route,await r.json())
   }
-  return {parse,plain,words,match,score,sources,records,request}
+  return {parse,plain,match,score,sources,records,request}
 })()
 
 // Shared by the reader, single-file edition and the optional publisher relay.
@@ -3991,7 +3942,7 @@ function pickNext(plan){
   if(plan.s.home&&!plan.shuffle&&!plan.excluded.size&&n<3&&!exploring){
     const first=['octopus','dream','coffee'][n]
     const i=plan.waiting.findIndex(p=>p.id===first&&!has('less',p.category))
-    if(i>=0&&(!localService||!wholeCopies.size||wholeCopies.has(first)))return plan.waiting.splice(i,1)[0]
+    if(i>=0&&(!hasArchive||!wholeCopies.size||wholeCopies.has(first)))return plan.waiting.splice(i,1)[0]
   }
   const recentArea=last.map(p=>p.category),covers=rows.slice(-12).map(p=>p.external?p.tile:-1)
   const fav=plan.s.home&&db.personalize&&!exploring
@@ -4027,7 +3978,7 @@ function pickNext(plan){
     if(ext&&last.slice(-3).some(row=>row.source===p.source))weight-=6
     // Rank verified originals first within the regular home feed. Leave
     // explicit searches, chronological browsing and topic filters intact.
-    if(plan.s.home&&localService&&wholeCopies.has(p.id)&&!(fav&&has('less',p.category)))weight+=160
+    if(plan.s.home&&hasArchive&&wholeCopies.has(p.id)&&!(fav&&has('less',p.category)))weight+=160
     if(fav){
       if(has('following',p.category))weight+=4
       if(prefer.has(p.category))weight+=2
@@ -4120,7 +4071,7 @@ async function fill(p,show=false){
     let rounds=0
     do{
       const params={size:120,ceiling:p.ceiling,floor:p.floor,cursor:p.cursor,topic:p.s.topic,
-                    kind:p.s.type,label:p.s.label,q:literature.words(p.s.term).join(' '),latest:p.s.recent?'1':'0'}
+                    kind:p.s.type,label:p.s.label,q:p.s.term,latest:p.s.recent?'1':'0'}
       if(p.s.following&&p.s.areasChosen.length===1)params.topic=p.s.areasChosen[0]
       const page=await service('feed',params)
       if(!Array.isArray(page.papers))throw new Error('Invalid metadata')
@@ -4465,7 +4416,7 @@ function openPanel(title,body){
   }
   panel.innerHTML=`<header class="panelHead"><h2 id="panelTitle">${esc(title)}</h2><button class="panelX" data-action="done" aria-label="关闭面板">${icon('x')}</button></header><div class="panelBody">${body}</div>`
   if(hasArchive)panel.querySelector('#catalogSummary')?.insertAdjacentHTML('beforebegin',
-    option('book','完整论文 · 原版 PDF','data-action="wholeLibrary"'))
+    option('book',webEdition?'完整论文 · 云端库':'完整论文 · 原版 PDF','data-action="wholeLibrary"'))
   if(!panel.open)panel.showModal()
   $('.panelHead button').focus({preventScroll:true})
 }
@@ -4519,7 +4470,7 @@ async function loadCopies(){
 }
 function wholeFiles(){
   if(webEdition){
-    wholeCopies=new Map(publishedIndex.split(',').filter(id=>edition.sections.items[id]?.publication)
+    if(!wholeCopies.size)wholeCopies=new Map(publishedIndex.split(',').filter(id=>edition.sections.items[id]?.publication)
       .map(id=>[id,edition.sections.items[id].publication.pages]))
     return Promise.resolve(wholeCopies)
   }
@@ -4527,11 +4478,7 @@ function wholeFiles(){
       wholeCopies=files
       for(const el of feed.querySelectorAll('.folioStatus')){
         const p=byId.get(el.closest('[data-paper]')?.dataset.paper)
-        if(p&&(files.has(p.id)||el.dataset.access==='verified')){
-          const readNow=el.closest('.folioResult')?.querySelector('[data-folio=readNow]')
-          if(readNow)readNow.hidden=!files.has(p.id)
-          el.outerHTML=folio.access(p)
-        }
+        if(p&&(files.has(p.id)||el.dataset.access==='verified'))el.outerHTML=folio.access(p)
       }
       for(const plan of plans.values()){
         if(plan.s.type!=='站内可读'&&!plan.s.home)continue
@@ -4580,60 +4527,29 @@ else if(localService){
   document.addEventListener('visibilitychange',syncCopies)
 }
 function nativePDF(id,n){
+  if(webEdition&&cloudCopies.has(id))return cloudLink(id,n)
   const href=webEdition?'publications/'+edition.sections.items[id].pm+'.1.pdf':'/fulltext/'+id+'.pdf'
   return `<a class="wholeFile" href="${esc(href)}" target="_blank" rel="noopener noreferrer"
     aria-label="用浏览器打开完整 PDF，${n} 页，${esc(byId.get(id).title)}">PDF · ${n} 页 ${icon('link')}</a>`
 }
 async function wholeLibrary(resume){
-  openPanel('完整论文','<div id="wholeList"><p role="status">正在核对原版…</p></div>')
+  openPanel('完整论文','<div id="wholeList" role="status">正在核对原版…</div>')
   const box=panel.querySelector('#wholeList')
   try{
-    if(!resume?.id&&localService)await syncCopies()
+    if(!resume&&localService)await syncCopies()
+    if(webEdition&&publicCatalog)await catalogReady
     const files=await wholeFiles()
     if(!box.isConnected)return
-    const papers=Array.from(files.keys(),id=>byId.get(id)).filter(Boolean)
-    const row=p=>{
-      const title=p.external?p.original:p.title
-      const journal=journalShort[p.journal]||p.journal
-      const info=[journal,p.year].filter(Boolean).join(' · ')
-      return `<div class="wholeRow"><button data-whole="${p.id}">
-        <span dir="auto">${esc(title)}</span><small>${esc(info)}</small>
-        </button>${nativePDF(p.id,files.get(p.id))}</div>`
-    }
+    const rows=[...files].map(([id,n])=>`<div class="wholeRow">
+      <button data-whole="${id}">${esc(byId.get(id).title)}</button>${nativePDF(id,n)}</div>`).join('')
     const progress=localService?`<p class="explain" id="wholeProgress" data-count="${files.size}"></p>
       <button class="simpleLink" data-action="wholeLibrary" id="wholeRefresh" hidden></button>`:''
-    const hint=files.size?'点题名在研遇里读，点页数用浏览器打开。':'还没有核验通过的原版。可先从论文详情找公开原文。'
-    box.innerHTML=`<div class="wholeFind">
-      <label>${icon('search')}<input type="search" id="wholeQuery" aria-label="在完整论文中搜索" placeholder="搜题名、作者或 DOI" autocomplete="off" enterkeyhint="search"></label>
-      <span id="wholeCount" role="status"></span></div>
-      <div id="wholeInfo"><p class="explain">${hint}</p>${progress}</div><div id="wholeRows"></div>`
-    const input=box.querySelector('#wholeQuery'),results=box.querySelector('#wholeRows')
-    input.value=resume?.term||''
-    let last
-    function filter(){
-      const q=literature.parse(input.value).term
-      if(q===last)return
-      last=q
-      const matches=q?papers.filter(p=>literature.match(p,q,edition.sections.items[p.id]?.pm||''))
-        .map(p=>[p,literature.score(p,q)]).sort((a,b)=>b[1]-a[1]).map(([p])=>p):papers
-      box.querySelector('#wholeCount').textContent=q?matches.length+' / '+papers.length+' 篇':papers.length+' 篇'
-      box.querySelector('#wholeInfo').hidden=!!q
-      results.innerHTML=q&&!matches.length?
-        '<p class="explain wholeEmpty">完整论文里没有匹配项。可换个关键词，或回首页查题录和公开来源。</p>':matches.map(row).join('')
-      box.parentElement.scrollTop=0
-    }
-    input.addEventListener('input',e=>{if(!e.isComposing)filter()})
-    input.addEventListener('compositionend',filter)
-    input.addEventListener('keydown',e=>{
-      if(e.key!=='Enter'||e.isComposing)return
-      e.preventDefault()
-      filter()
-      const first=results.querySelector('[data-whole]')
-      if(first&&last)first.focus()
-    })
-    filter()
+    const textCount=webEdition?[...files.keys()].filter(cloudText).length:0
+    const direct=webEdition?[...cloudCopies.values()].filter(r=>r.kind==='remote').length:0
+    const hint=webEdition?'共 '+files.size+' 篇。云端原版 '+(files.size-textCount-direct)+' 篇，文字版 '+textCount+' 篇，原站直读 '+direct+' 篇。点题名在研遇阅读，图表请核对原版。':files.size?files.size+' 篇已核对原版。点标题在研遇里读，点页数用浏览器打开。':'还没有核验通过的原版。可先从论文详情找公开原文。'
+    box.innerHTML=`<p class="explain">${hint}</p>${progress}${rows}`
     showProgress()
-    if(resume?.id){
+    if(resume){
       box.parentElement.scrollTop=resume.top
       box.querySelector(`[data-whole="${resume.id}"]`)?.focus({preventScroll:true})
     }
@@ -4779,7 +4695,7 @@ function profile(){
   return `<div class="section"><h1>我的阅读</h1><button data-action="settings">${icon('tune')}推荐设置</button></div>
     <div class="stats"><span>近七天 · 阅读 <b>${visits}</b> 天，读完 <b>${total}</b> 篇</span>
     <button data-action="record">阅读记录 ${icon('next')}</button></div>${goOn()}
-    ${hasArchive?option('book','完整论文 · 原版 PDF','data-action="wholeLibrary"'):''}
+    ${hasArchive?option('book',webEdition?'完整论文 · 云端库':'完整论文 · 原版 PDF','data-action="wholeLibrary"'):''}
     <button class="menuItem clipShelf" data-clip="shelf">${icon('pencil')}<span>我的摘录　<small data-clip-total>${clippings.count()}</small></span>${icon('next')}</button>
     <div class="follows compact">${[['likes','喜欢'],['saved','收藏'],['history','历史'],['notes','笔记']].map(([k,v])=>`<button class="pill" data-shelf="${k}" aria-pressed="${mineTab===k}">${v} · ${k==='notes'?Object.keys(db.notes).length:db[k].length}</button>`).join('')}</div>
     ${mineTab==='notes'&&result.length?`<button class="simpleLink" data-action="export">${icon('export')}导出笔记和出处</button>`:''}`
@@ -4790,23 +4706,22 @@ function records(){
     <p class="explain">每项按不同论文计数。精读停留至少 5 秒且看到研究局限，或主动点「读完」，记为读完。外部题录仅手动标记读完。保留近 90 个有活动日期的统计，保存在当前浏览器。</p>
     ${option('alarm','明天提醒我阅读','data-action="remind"')}`)
 }
-function readWhole(id,resume){
-  read(id)
-  if(active?.id!==id||!reader.open)return
-  if(resume)reader.addEventListener('close',()=>{
-    if(!reader.open&&!panel.open&&!reel.open&&!query.value)wholeLibrary(resume)
-  },{once:true})
-  const original=reader.querySelector('[data-yx=original]')
-  const start=reader.querySelector('[data-yx=primary]')
-  if(original)original.click()
-  else start?.click()
-}
 function libraryAction(d){
-  if(d.action==='wholeLibrary')return wholeLibrary({term:panel.querySelector('#wholeQuery')?.value})
+  if(d.action==='wholeLibrary')return wholeLibrary()
   if(d.whole){
-    const top=panel.querySelector('.panelBody').scrollTop,term=panel.querySelector('#wholeQuery')?.value
+    const top=panel.querySelector('.panelBody').scrollTop
     closePanel()
-    return readWhole(d.whole,{id:d.whole,top,term})
+    read(d.whole)
+    if(active?.id===d.whole){
+      reader.addEventListener('close',()=>{
+        if(!reader.open&&!panel.open&&!reel.open&&!query.value)wholeLibrary({id:d.whole,top})
+      },{once:true})
+      const original=reader.querySelector('[data-yx=original]')
+      const start=reader.querySelector('[data-yx=primary]')
+      if(original)original.click()
+      else start?.click()
+    }
+    return
   }
   if(d.poster)return openPoster(d.poster)
   if(d.options)return paperMenu(d.options)
@@ -5199,6 +5114,7 @@ const readingDesk=(()=>{
     return pdfPromise
   }
   function direct(p){
+    if(webEdition&&cloudCopies.has(p.id))return cloudCopies.get(p.id).addr
     const acl=p.doi?.match(/^10\.18653\/v1\/([a-z]\d{2}-\d{4,5}|\d{4}\.[a-z0-9_-]+\.\d+)$/i)
     if(acl&&localService)return 'https://aclanthology.org/'+(/^\d/.test(acl[1])?acl[1].toLowerCase():acl[1].toUpperCase())+'.pdf'
     const ar=p.url?.match(/^https:\/\/arxiv\.org\/abs\/(\d{4}\.\d{4,5}(?:v\d+)?)$/)
@@ -5211,6 +5127,7 @@ const readingDesk=(()=>{
   function mode(s){
     const p=s.paper
     if(s.own)return '本机 PDF'
+    if(webEdition&&cloudText(p.id))return '云端文字版'
     if(s.meta?.type==='xml')return '论文原文'
     if(s.meta?.type==='pdf'||s.file)return pinned(s.paper)?'原版 PDF':'公开 PDF'
     if(wholeCopies.has(p.id))return '原版 PDF · '+wholeCopies.get(p.id)+' 页'
@@ -5386,7 +5303,7 @@ const readingDesk=(()=>{
     else if(ref&&!s.directory&&(known||open))title='从头读'
     else if(known)title='读正文'
     else if(s.failed||!open)title='本机 PDF'
-    else if(wholeCopies.has(s.paper.id))title='读原版'
+    else if(wholeCopies.has(s.paper.id))title=cloudText(s.paper.id)?'读全文':'读原版'
     else if(mode(s)==='在线原文')title='读原文'
     main.innerHTML=(s.busy?'':icon(s.opened?'prev':'book'))+title
     main.setAttribute('aria-label',s.pending&&!s.opened?'原文已就绪，打开'+(s.pending.pos!=null?'第 '+(s.pending.pos+1)+' 页':'正文'):title)
@@ -5435,7 +5352,7 @@ const readingDesk=(()=>{
       s.cachedRead=store('get',cacheKey(p)).then(entry=>{
         if(!valid(s)||s.own||s.text||s.file)return
         if(!entry){cached(p,false);return}
-        if(wholeCopies.has(p.id)&&entry.type!=='pdf')return
+        if(wholeCopies.has(p.id)&&entry.type!=='pdf'&&!cloudText(p.id))return
         if(entry.type==='pdf'&&entry.data instanceof ArrayBuffer)s.file=entry.data
         else if(entry.type==='xml'&&entry.data.doi===s.paper.doi?.toLowerCase())setText(s,entry.data)
         else if(!addDirectory(s,entry.data))return
@@ -5484,6 +5401,13 @@ const readingDesk=(()=>{
       if(msg)msg.textContent='来源响应较慢。可以继续往下读，换篇会停止加载。'
     },2400)
     try{
+      if(webEdition&&cloudText(p.id)){
+        const data=await liveDocument(p,opts)
+        if(!valid(s)||s.seq!==seq)return
+        setText(s,data)
+        s.unsaved={type:'xml',data}
+        return
+      }
       const r=await fetch(addr,opts)
       if(!r.ok)throw Error(r.status===404?'none':'network')
       const xml=r.headers.get('content-type')?.includes('application/json')
@@ -5723,7 +5647,7 @@ const readingDesk=(()=>{
       <button type="submit">查找</button>${action('unfind',icon('x'),'aria-label="收起查找"')}</div>
       <span class="yxResultCount" role="status"></span><div class="yxMatches"></div></form>`
     const labelText=mode(s)
-    const fileInfo=s.text?'原文分节，图表与参考文献有省略':s.own?'文件只在当前设备打开，不上传。':'原始版面，可放大或查找文字'
+    const fileInfo=s.text?.cloud?'按原文重排，图表和公式见原版':s.text?'原文分节，图表与参考文献有省略':s.own?'文件只在当前设备打开，不上传。':'原始版面，可放大或查找文字'
     const fixed=`<div id="yxSurface" data-own="${!!s.own}" class="${s.text?'yxWords':'yxPDF'}">
       <aside class="yxRail"><b>${labelText}</b><small>${esc(fileInfo)}</small>
       <nav aria-label="论文目录">${nav||'<small>可用右侧页码和查找定位原文。</small>'}</nav></aside>
@@ -5752,6 +5676,7 @@ const readingDesk=(()=>{
     const license=l?anchor('https://creativecommons.org/licenses/'+l+'/4.0/','CC '+l.toUpperCase()+' 4.0'):''
     let block=''
     if(s.own)block='你选择的文件 · 仅在当前设备读取，关闭该论文后释放。'
+    else if(s.text?.cloud)block='文字版按原文提取并重排，图表和公式请核对原版。<br>'+esc(p.original)+' · '+esc(s.text.authors)+' · '+esc(s.text.copyright)+' '+anchor(s.text.terms,'开放许可')+' '+anchor(s.text.source,'核对原文')+' '+cite
     else if(s.text)block=`论文原文节选 · 已分节排版，省略部分图表、公式与参考文献。中文导航和阅读提示由研遇整理。<br>
       ${esc(s.text.title)} · ${esc(s.text.authors)} · ${esc(s.text.copyright||'')}
       ${anchor('https://pmc.ncbi.nlm.nih.gov/articles/'+s.text.pm+'/','PMC 原文')} ${license} ${cite}`
@@ -6364,7 +6289,7 @@ function showPaper(id){
     if(offer)wholeFiles().then(files=>{
       if(!offer.isConnected||active!==p||!files.has(p.id))return
       const link=nativePDF(p.id,files.get(p.id))
-      const row=`<div class="wholeSource">用浏览器打开原版 ${link}</div>`
+      const row='<div class="wholeSource">'+(cloudText(p.id)?'站内读文字，图表见原文':'用浏览器打开原版')+' '+link+'</div>'
       offer.insertAdjacentHTML('afterend',row)
       if(edition.sections.items[p.id]?.type==='xml'){
         // The normal XML view already has an original-edition button.
@@ -7567,7 +7492,7 @@ const folio=(()=>{
   const magazine=()=>format==='magazine'&&view==='home'&&!query.value&&['feed','fresh'].includes(channel)
   function access(p){
     const state=readingDesk.availability(p)
-    const label={pinned:'可读正文',verified:'PDF · '+wholeCopies.get(p.id)+' 页',section:'分节选读',cached:'已缓存正文',online:'在线原文',lookup:p.external?(p.abstract?'摘要 · 查原文':'查看出处'):'导读 · 查原文',
+    const label={pinned:'可读正文',verified:cloudText(p.id)?'全文 · 文字版':'PDF · '+wholeCopies.get(p.id)+' 页',section:'分节选读',cached:'已缓存正文',online:'在线原文',lookup:p.external?(p.abstract?'摘要 · 查原文':'查看出处'):'导读 · 查原文',
       source:p.external?'查看出处':'导读 · 看来源',record:'仅题录'}[state]
     return `<span class="folioStatus" data-access="${state}">${label}</span>`
   }
@@ -7576,9 +7501,8 @@ const folio=(()=>{
     const type=p.external&&typeFilter&&paperTypes.includes(typeFilter)?`<span class="kind">${esc(p.kind)}</span>`:''
     return `<span class="folioSource">${lead&&!type?`<span class="folioCategory">${esc(p.category)}</span>`:''}${type}<i>${esc(journal)}</i><span>${p.year}</span>${access(p)}</span>`
   }
-  function actions(p,extra=false,searchResult=false){
+  function actions(p,extra=false){
     return `<div class="folioActions">${extra?`<button class="folioGuess" data-predict="${p.id}">${icon('guess')}猜一猜</button>`:''}
-      ${searchResult&&hasArchive?`<button type="button" class="folioReadNow" data-folio="readNow" data-id="${p.id}" ${wholeCopies.has(p.id)?'':'hidden'}>${icon('book')}读原版</button>`:''}
       ${action('likes',p)}${action('saved',p)}
       <button class="cardInfo" data-options="${p.id}" aria-label="推荐理由和更多操作 · ${esc(p.title)}">${icon('more')}</button></div>`
   }
@@ -7607,7 +7531,7 @@ const folio=(()=>{
       <button type="button" class="open" data-open="${p.id}" aria-label="阅读 · ${esc(title)}">
         <span class="folioCopy">${imprint(p,false)}<span class="title" dir="auto">${esc(title)}</span>
         ${second}<span class="folioDetail">${esc([p.author,p.doi].filter(Boolean).join(' · '))}</span></span>
-      </button>${actions(p,false,true)}
+      </button>${actions(p)}
     </article>`
   }
   function searchHeading(){
@@ -7671,7 +7595,7 @@ const folio=(()=>{
     combined.sort((a,b)=>literature.score(b,plan.s.term)-literature.score(a,plan.s.term))
     plan.waiting=plan.waiting.filter(p=>!hits.includes(p))
     plan.rows.splice(0,plan.rows.length,...combined)
-    let message=hits.length?`联网找到 ${hits.length} 篇相关论文，新增 ${otherCount} 篇。`:
+    let message=hits.length?`联网匹配 ${hits.length} 篇，新增 ${otherCount} 篇。`:
       failed.length===routes.length?'暂时连不上检索服务，已保留本地结果。':'公开来源未找到匹配项，可核对题名、编号或标点。'
     if(failed.length&&failed.length!==routes.length)message+=failed.join('、')+' 暂不可用。'
     plan.web={message}
@@ -7715,7 +7639,6 @@ const folio=(()=>{
     if(term)showSearch(currentPlan)
   }
   function act(what,b){
-    if(what==='readNow')return readWhole(b.dataset.id)
     if(what==='lookup')return lookup()
     if(what==='find')return find()
     if(what==='switch'){
@@ -7828,7 +7751,6 @@ const clippings=(()=>{
     return []
   }
   let rows=load()
-  for(const row of rows)if(row.raw?.id===row.id&&!byId.has(row.id))importPaper(row.raw)
   function persistClips(next){
     try{
       localStorage.setItem(key,JSON.stringify(next))
@@ -7925,31 +7847,6 @@ const clippings=(()=>{
         el.after(note)
       }
     }
-    for(const mark of values('mark[data-editor]')){
-      const overlap=!!mark.querySelector('[data-clip-id]')
-      mark.tabIndex=overlap?-1:0
-      if(overlap)mark.removeAttribute('role')
-      else mark.setAttribute('role','button')
-      mark.title=overlap?'导读重点':'导读重点 · 点按摘录这句原文'
-      const cue=one('.yxPage .yxGuide')
-      if(cue){
-        let button=cue.querySelector('.clipQuick')
-        if(!button){
-          button=document.createElement('button')
-          button.type='button'
-          button.className='clipQuick'
-          button.addEventListener('click',()=>{
-            const recorded=mark.querySelector('[data-clip-id]')
-            if(recorded)return edit(rows.find(t=>t.uid===recorded.dataset.clipId))
-            const el=anchor(mark)
-            if(el)selectText({el,start:offset(el,mark,0),text:mark.textContent},true)
-          })
-          cue.append(button)
-        }
-        button.setAttribute('aria-pressed',String(overlap))
-        button.textContent=overlap?'编辑摘录':'摘录黄色原句'
-      }
-    }
     if(target){
       const el=values('mark[data-clip-id]').find(n=>n.dataset.clipId===target.uid)
       if(!el){toast('这一版没有找到相同原句，摘录仍保留。');return}
@@ -8011,7 +7908,7 @@ const clippings=(()=>{
     const end=source.slice(pointer).search(/[。？！]|\.\s/)
     return {el,start,text:source.slice(start,end<0?undefined:pointer+end+1)}
   }
-  function selectText({el,start,text},instant=false){
+  function selectText({el,start,text}){
     if(!scope||!active||!el.isConnected||!reader.contains(el))return
     const quote=text.trim()
     if(!quote)return toast('请点在文字上，或在同一段内选一句。')
@@ -8023,20 +7920,9 @@ const clippings=(()=>{
     switchPen(false)
     selection=null
     getSelection()?.removeAllRanges()
-    if(same)return edit(same)
-    const item={uid:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),id:active.id,
+    edit(same||{uid:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),id:active.id,
       title:active.title,doi:active.doi,url:active.url,raw:active.external?active.raw:undefined,
-      edition,where,i,line,start,quote,tag:'重点',note:''}
-    if(!instant)return edit(item)
-    if(!persistClips([item,...rows]))return
-    const mark=el.querySelector('mark[data-clip-id="'+item.uid+'"]')
-    mark?.focus({preventScroll:true})
-    toast('已摘录，再点可写笔记','撤销',()=>{
-      const current=rows.find(x=>x.uid===item.uid)
-      if(!current)return
-      if(current.note||current.tag!==item.tag)return edit(current)
-      if(persistClips(rows.filter(x=>x.uid!==item.uid)))toast('已撤销摘录')
-    })
+      edition,where,i,line,start,quote,tag:'重点',note:''})
   }
   function edit(t){
     if(!t)return
@@ -8104,15 +7990,11 @@ const clippings=(()=>{
       return edit(rows.find(t=>t.uid===mark.dataset.clipId))
     }
     const el=anchor(e.target)
-    const suggested=e.target.closest('mark[data-editor]')
-    if(!pen&&el&&suggested&&getSelection()?.isCollapsed){
-      return selectText({el,start:offset(el,suggested,0),text:suggested.textContent},true)
-    }
     if(!pen||panel.open||!scope||!el?.matches(scope.blocks)||e.target.closest('button,a'))return
     selectText(selected()||sentence(el,e))
   })
   reader.addEventListener('keydown',e=>{
-    if(['Enter',' '].includes(e.key)&&e.target.matches('mark[role=button]')){e.preventDefault();e.target.click()}
+    if(['Enter',' '].includes(e.key)&&e.target.matches('mark[data-clip-id]')){e.preventDefault();e.target.click()}
   })
   document.addEventListener('click',e=>{
     const b=e.target.closest('button[data-clip]')
@@ -8138,6 +8020,85 @@ const clippings=(()=>{
 // Keep the paper index and the application version separate. A new paper never
 // reloads a reader or interrupts note writing. Only the local and published apps update.
 const publicLinks=new Map()
+const cloudCopies=new Map()
+function cloudText(id){return cloudCopies.get(id)?.kind==='text'}
+function cloudHref(id){
+  const item=cloudCopies.get(id)
+  return item?.kind==='pdf'?item.addr:item?.url||''
+}
+function cloudDocument(p,parts){
+  const c=cloudCopies.get(p.id)
+  if(!c||!Array.isArray(parts)||parts.length!==c.parts||!parts.every(t=>typeof t==='string'&&t.trim()))throw Error('identity')
+  const chapters=parts.map((text,i)=>({
+    name:'第 '+(i+1)+(c.paged?' 页':' 节'),title:i?'':p.original,
+    guide:i?'':'本文按原文提取并重新排版，图表、公式和分栏请核对原版。',
+    blocks:text.split(/\n\s*\n/g).map(s=>['p',s.trim()]).filter(b=>b[1])
+  }))
+  return {cloud:true,chapters,doi:p.doi?.toLowerCase(),title:p.original,authors:c.author,
+    copyright:c.credit,terms:c.license,source:c.url}
+}
+function cloudLink(id,n){
+  const item=cloudCopies.get(id)
+  const title=cloudText(id)?'文字版 · 原文':(item.kind==='remote'?'原站 ':'')+'PDF · '+n+' 页'
+  return '<a class="wholeFile" target="_blank" rel="noopener noreferrer" href="'+esc(cloudHref(id))+'">'+title+' '+icon('link')+'</a>'
+}
+function cloudIndex(raw,p){
+  const key=s=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s)
+  const pages=Number.isSafeInteger(raw.pages)&&raw.pages>0
+  const valid=pages&&/^https:\/\/(?:arxiv\.org|osf\.io|www\.mdpi\.com|repository\.nottingham\.ac\.uk|proceedings\.mlr\.press|raw\.githubusercontent\.com|www\.(?:bio|med)rxiv\.org|pmc-oa-opendata\.s3\.amazonaws\.com|aclanthology\.org)\/[^\s"'<>\\]+$/.test(raw.file)
+  if(valid)publicLinks.set(p.id,{url:raw.file,pages:raw.pages})
+  const free=key(raw.text)&&Number.isSafeInteger(raw.parts)&&raw.parts>0&&
+    ['https://creativecommons.org/licenses/by/4.0/','https://creativecommons.org/licenses/by/3.0/','https://creativecommons.org/publicdomain/zero/1.0/'].includes(raw.license)
+  const source=valid?raw.file:p.url
+  if(!/^https:\/\//.test(source))return
+  const entry={url:source,author:raw.author,license:raw.license,credit:raw.credit,parts:raw.parts,paged:pages}
+  if(free&&pages&&key(raw.archive))Object.assign(entry,{kind:'pdf',addr:'archive/'+raw.archive+'.pdf'})
+  else if(free)Object.assign(entry,{kind:'text',addr:'texts/'+raw.text+'.json'})
+  else if(valid&&key(raw.remote)&&/^https:\/\/(?:arxiv\.org\/pdf\/|raw\.githubusercontent\.com\/mlresearch\/)/.test(source))
+    Object.assign(entry,{kind:'remote',addr:source})
+  else return
+  cloudCopies.set(p.id,entry)
+  wholeCopies.set(p.id,pages?raw.pages:raw.parts)
+}
+let catalogReady
+// If the snapshot is late, a visitor can still see newly released OA papers.
+// Query only a fixed public feed. No profile, reading history or search terms.
+async function recentOpenPapers(stamp){
+  if(Date.now()-Date.parse(stamp)<4*3600000)return []
+  const day=ms=>new Date(ms).toISOString().slice(0,10)
+  const query='LICENSE:"cc by" AND HAS_PDF:Y AND IN_PMC:Y AND HAS_DOI:Y AND FIRST_PDATE:['+
+    day(Date.now()-45*86400000)+' TO '+day(Date.now())+'] SORT_DATE:y'
+  const url='https://www.ebi.ac.uk/europepmc/webservices/rest/search?'+new URLSearchParams({query,format:'json',pageSize:'160'})
+  const r=await fetch(url,{referrerPolicy:'no-referrer',credentials:'omit',signal:AbortSignal.timeout(5500)})
+  if(!r.ok)return []
+  const list=(await r.json()).resultList.result
+  return Promise.all(list.filter(m=>/^PMC\d+$/.test(m.pmcid)&&/^10\.\d+\/\S+$/.test(m.doi)&&m.authorString&&
+    m.firstPublicationDate&&m.firstPublicationDate<=day(Date.now())&&!/retract/i.test(m.title)).map(async m=>{
+    const doi=m.doi.toLowerCase(),date=m.firstPublicationDate
+    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('doi:'+doi))
+    const id='w'+[...new Uint8Array(hash).slice(0,12)].map(x=>x.toString(16).padStart(2,'0')).join('')
+    return {id,doi,date,year:Number(date.slice(0,4)),original:m.title.replace(/<[^>]+>/g,''),author:m.authorString.slice(0,190),
+      journal:m.journalTitle||'Europe PMC',source:'Europe PMC',kind:'期刊论文',category:'综合研究',
+      url:'https://pmc.ncbi.nlm.nih.gov/articles/'+m.pmcid+'/',live:m.pmcid}
+  }))
+}
+async function liveDocument(p,opts){
+  const c=cloudCopies.get(p.id)
+  const reply=await fetch(c.addr,opts)
+  if(!reply.ok)throw Error('none')
+  if(!c.live)return cloudDocument(p,await reply.json())
+  const doc=new DOMParser().parseFromString(await reply.text(),'application/xml')
+  const body=doc.querySelector('article > body')
+  const doi=doc.querySelector('article-meta article-id[pub-id-type="doi"]')?.textContent.trim().toLowerCase()
+  const rights=doc.querySelector('article-meta permissions')
+  const url=rights?.querySelector('license')?.getAttribute('xlink:href')?.replace('http://','https://')
+  if(!body||doi!==p.doi?.toLowerCase()||!/^https:\/\/creativecommons\.org\/licenses\/by\/[34]\.0\/?$/.test(url))throw Error('identity')
+  const blocks=[...body.children,...doc.querySelectorAll('article > back')].map(section=>
+    [...section.querySelectorAll('title,p:not(p p),ref')].filter(n=>!n.parentNode.closest('ref')).map(n=>n.textContent.trim()).join('\n\n')||section.textContent.trim()).filter(Boolean)
+  if(!blocks.length)throw Error('none')
+  Object.assign(c,{parts:blocks.length,credit:rights.textContent.slice(0,650),license:url})
+  return cloudDocument(p,blocks)
+}
 const appUpdates=(()=>{
   const code=document.querySelector('meta[name=yanyu-build]')?.content
   const hosted=webEdition&&publicCatalog
@@ -8146,17 +8107,34 @@ const appUpdates=(()=>{
     if(!hosted||indexing||Date.now()-lastIndex<3600000)return
     indexing=true
     try{
-      const response=await fetch('catalog.json',{credentials:'omit',cache:'no-cache'})
+      const get=name=>fetch(name,{credentials:'omit',cache:'no-cache',signal:AbortSignal.timeout(30000)})
+      const [response,extra]=await Promise.all([get('catalog.json'),get('cloud.json').then(r=>r.ok?r.json():null).catch(()=>null)])
       if(!response.ok)return
       const records=await response.json()
       if(!Array.isArray(records))return
+      const merged=new Map(records.map(r=>[r.id,r]))
+      if(Array.isArray(extra?.records)){
+        for(const r of extra.records){
+          const local=merged.get(r.id)
+          if(!local||(!local.text&&!local.remote&&r.text&&r.doi===local.doi))merged.set(r.id,r)
+        }
+        if(extra.utc)document.documentElement.dataset.cloudUpdate=extra.utc
+      }
+      const known=new Set([...merged.values()].map(r=>r.doi?.toLowerCase()))
+      for(const r of await recentOpenPapers(extra?.utc).catch(()=>[])){
+        if(known.has(r.doi)||merged.has(r.id))continue
+        known.add(r.doi)
+        merged.set(r.id,r)
+        cloudCopies.set(r.id,{kind:'text',live:true,url:r.url,author:r.author,
+          addr:'https://www.ebi.ac.uk/europepmc/webservices/rest/'+r.live+'/fullTextXML'})
+      }
+      const all=[...merged.values()]
       const additions=[]
-      for(let i=0;i<records.length;i+=140){
-        for(const raw of records.slice(i,i+140)){
+      for(let i=0;i<all.length;i+=140){
+        for(const raw of all.slice(i,i+140)){
           const p=importPaper(raw)
           if(!p)continue
-          if(raw.file&&/^https:\/\/(?:arxiv\.org|osf\.io|www\.mdpi\.com|proceedings\.mlr\.press|raw\.githubusercontent\.com|www\.(?:bio|med)rxiv\.org|pmc-oa-opendata\.s3\.amazonaws\.com|aclanthology\.org)\/[^\s"'<>\\]+$/.test(raw.file)&&Number.isSafeInteger(raw.pages)&&raw.pages>0)
-            publicLinks.set(p.id,{url:raw.file,pages:raw.pages})
+          cloudIndex(raw,p)
           additions.push(p)
         }
         await new Promise(resolve=>setTimeout(resolve,0))
@@ -8178,6 +8156,7 @@ const appUpdates=(()=>{
         read(deep)
       }
       document.documentElement.dataset.catalogCount=String(additions.length)
+      document.documentElement.dataset.readableCount=String(wholeCopies.size)
       lastIndex=Date.now()
     }catch{}finally{indexing=false}
   }
@@ -8214,7 +8193,7 @@ const appUpdates=(()=>{
   }
   if(code&&(localService||hosted)){
     if(hosted&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{})
-    queueMicrotask(catalog)
+    if(hosted)catalogReady=Promise.resolve().then(catalog)
     setInterval(()=>{check();if(!document.hidden)catalog()},60000)
     document.addEventListener('visibilitychange',()=>{if(!document.hidden){check();catalog()}})
     window.addEventListener('focus',check)
