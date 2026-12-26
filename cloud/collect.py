@@ -29,9 +29,15 @@ def get(url):
     with urlopen(req,timeout=17) as r:
         return r.read()
 
-def recent(today,fetch=get):
+def recent(today,fetch=get,*,deposited=False):
     query='LICENSE:"cc by" AND HAS_PDF:Y AND IN_PMC:Y AND HAS_DOI:Y AND FIRST_PDATE:[%s TO %s] SORT_DATE:y'%(today-timedelta(days=45), today)
-    data=json.loads(fetch(API+urlencode(dict(query=query,format='json',pageSize=160))))
+    options=dict(query=query,format='json',pageSize=160)
+    if deposited:
+        # A paper may enter the OA archive months after first publication.
+        options.update(query=('LICENSE:"cc by" AND HAS_PDF:Y AND IN_PMC:Y AND HAS_DOI:Y '
+            'AND FT_CDATE:[%s TO %s] AND FIRST_PDATE:[%s TO %s]')%(
+            today-timedelta(days=7),today,today-timedelta(days=150),today),sort='FT_CDATE_D desc',pageSize=80)
+    data=json.loads(fetch(API+urlencode(options)))
     for item in data['resultList']['result']:
         pm=item.get('pmcid','')
         doi=item.get('doi','').lower()
@@ -85,29 +91,36 @@ def tick(seed,state,batch=20,fetch=get):
     original={r['id']:r for r in seed}
     extra={r['id']:r for r in stored['records']}
     bydoi={r.get('doi','').lower():r for r in [*extra.values(),*seed] if r.get('doi')}
-    todo=[];new=0;errors=0
-    try:
-        for r in recent(today,fetch):
-            same=bydoi.get(r['doi'])
-            if same:
-                if pmid(same) and not same.get('text'):todo.append(same)
-                continue
-            if r['id'] in original or r['id'] in extra:continue
-            bydoi[r['doi']]=extra[r['id']]=r
-            todo.append(r);new+=1
-    except Exception as e:
-        errors+=1
-        print('Europe PMC search failed',type(e).__name__,flush=True)
-    # Reserve half the scan for the original library so the backlog cannot starve.
+    fresh=[];recently_deposited=[];errors=0;failures=0
+    for deposited,group in ((False,fresh),(True,recently_deposited)):
+        try:
+            for r in recent(today,fetch,deposited=deposited):
+                uid=r['id']
+                same=bydoi.get(r['doi'])
+                if same and (same['id']!=uid or same.get('text') or same.get('remote')):continue
+                if extra.get(uid,{}).get('text'):continue
+                if any(row.get('doi','').lower()!=r['doi'] for row in (original.get(uid),extra.get(uid)) if row):continue
+                bydoi[r['doi']]=r
+                group.append(r)
+        except Exception as e:
+            failures+=1
+            print('Europe PMC search failed',deposited,type(e).__name__,flush=True)
+    # Reserve work for recent deposits, first publications and the pre-existing queue.
     prior=[r for r in [*seed,*extra.values()] if pmid(r) and r.get('doi') and not r.get('text')]
     prior.sort(key=lambda r:attempts.get(r['id'],''))
     work={}
-    for r in [*todo[:batch//2],*prior,*todo]:
-        uid=r['id']
-        if uid in work or extra.get(uid,{}).get('text') or attempts.get(uid,'')>=str(today-timedelta(days=7)):continue
-        work[uid]=r
-        if len(work)>=batch:break
-    added=0
+    def take(group,limit):
+        for r in group:
+            if len(work)>=limit:break
+            uid=r['id']
+            if uid in work or extra.get(uid,{}).get('text') or attempts.get(uid,'')>=str(today-timedelta(days=7)):continue
+            work[uid]=r
+    take(recently_deposited,max(1,batch//3))
+    take(fresh,max(1,batch*2//3))
+    take(prior,batch)
+    take(recently_deposited,batch)
+    take(fresh,batch)
+    added=0;new=0
     for uid,r in work.items():
         try:
             res=article(r,fetch)
@@ -115,6 +128,8 @@ def tick(seed,state,batch=20,fetch=get):
             if res:
                 info,parts=res
                 save(state/'texts'/(info['text']+'.json'),parts)
+                # Expose a new title only after its verified text has been written.
+                if uid not in original and uid not in extra:new+=1
                 extra[uid]={**{k:r[k] for k in FIELDS if k in r},**info}
                 added+=1
         except Exception as e:
@@ -122,11 +137,11 @@ def tick(seed,state,batch=20,fetch=get):
             attempts[uid]=str(today-timedelta(days=6))
             print(pmid(r),type(e).__name__,flush=True)
         if fetch is get:time.sleep(.32)
-    if errors and not new and not added and errors>=len(work)+1:
+    if not added and (failures==2 or (work and errors==len(work))):
         raise RuntimeError('Sources unavailable. Keep previous snapshot.')
     save(queue,attempts)
     out={'utc':datetime.now(timezone.utc).isoformat(timespec='seconds'),'run':os.getenv('GITHUB_RUN_ID',''),
-         'scanned':len(work),'added':added,'new':new,'errors':errors,'records':list(extra.values())}
+         'scanned':len(work),'added':added,'new':new,'errors':errors+failures,'records':list(extra.values())}
     save(index,out)
     print({k:v for k,v in out.items() if k!='records'},'stored',len(extra),'texts',sum('text' in r for r in extra.values()),flush=True)
     return out
