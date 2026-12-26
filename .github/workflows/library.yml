@@ -1,0 +1,50 @@
+name: Yanyu library
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */4 * * *'
+  push:
+    branches: [main]
+concurrency:
+  group: yanyu-library
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          ref: cloud-data
+          path: state
+      - name: Update the public collection
+        run: |
+          set -euo pipefail
+          python3 cloud/collect.py --state state --output www
+          git -C state config user.name 'github-actions[bot]'
+          git -C state config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C state add -- cloud.json attempts.json texts/
+          git -C state diff --cached --quiet || git -C state commit -m "Update the open research collection"
+          git -C state push origin HEAD:cloud-data
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: www
+  publish:
+    needs: refresh
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
