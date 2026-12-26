@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta name="yanyu-build" content="4c31a39edd8d4e42"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold">
+<head><meta name="yanyu-build" content="b3eed513fc77c620"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
@@ -3113,9 +3113,15 @@ const literature=(()=>{
     const pub=q.match(/^(?:https?:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/|pmid\s*:?\s*)(\d+)$/i)
     if(pub)return {kind:'pmid',term:'pmid:'+pub[1]}
     const doi=q.match(/(?:^|\bdoi[\s:]+|\/)(10\.\d{4,9}\/[^\s?#<>"\\]+)$/i)?.[1]
+    const literalDoi=q===doi
     if(doi)q=doi.replace(/[.,;。]+$/,'').replace(/\)$/,c=>q.includes('(')?c:'')
     const ar=q.match(archive)
     if(ar)return {kind:'arxiv',term:ar[1],version:ar[2]||''}
+    // A terminal period may be part of a registered DOI. Preserve the
+    // literal identifier in resolver links and plain identifiers. Prose
+    // citations prefixed with "doi:" still trim their sentence punctuation.
+    if(doi&&/[^.,;。]\.$/.test(doi)&&(link||literalDoi)&&doiPattern.test(doi))
+      return {kind:'doi',term:fold(doi)}
     if(doiPattern.test(q))return {kind:'doi',term:fold(q)}
     if(link)return {kind:'url',term:fold(q).replace(/^https?:\/\/(?:www\.)?/,'')}
     return {kind:'text',term:fold(q).replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
@@ -3161,9 +3167,23 @@ const literature=(()=>{
     }
     return words(key).every(t=>cached.full.includes(plain(t)))
   }
+  // Search can suggest the spelling with/without the final period. Never use
+  // that spelling to identify a document, its notes, or a related preprint.
+  function nearbyDoi(term){
+    if(!term?.startsWith('10.')||!doiPattern.test(term))return ''
+    return term.endsWith('.')?term.slice(0,-1):term+'.'
+  }
+  function searchMatch(p,term,more=''){
+    if(term.startsWith('10.')&&doiPattern.test(term)){
+      const doi=fold(p.doi)
+      return doi===term||doi===nearbyDoi(term)
+    }
+    return match(p,term,more)
+  }
   function score(p,term){
     const q=plain(term),t=plain(p.original),label=plain(p.title)
     if(!q)return 0
+    if(term.startsWith('10.')&&doiPattern.test(term))return fold(p.doi)===term?150:0
     if(t===q||label===q||fold(p.doi)===term)return 150
     if(t.includes(q)||label.includes(q))return 105
     if(words(term).every(k=>t.includes(plain(k))||label.includes(plain(k))))return 90
@@ -3306,7 +3326,7 @@ const literature=(()=>{
     if(!r.ok)throw Error(r.status===429?'busy':'network')
     return records(route,await r.json())
   }
-  return {parse,plain,words,match,score,sources,records,request,preprintLink,preprintRecord,versionURL,relatedPreprint}
+  return {parse,plain,words,match,searchMatch,nearbyDoi,score,sources,records,request,preprintLink,preprintRecord,versionURL,relatedPreprint}
 })()
 
 // Shared by the reader, single-file edition and the optional publisher relay.
@@ -3786,7 +3806,7 @@ function empty(iconName,title,hint){
 }
 const searchKey=s=>literature.parse(s).term
 function matches(p,term){
-  return literature.match(p,term,[journalShort[p.journal]||'',db.notes[p.id]||'',edition.sections.items[p.id]?.pm||'',clippings?.search(p.id)||''].join(' '))
+  return literature.searchMatch(p,term,[journalShort[p.journal]||'',db.notes[p.id]||'',edition.sections.items[p.id]?.pm||'',clippings?.search(p.id)||''].join(' '))
 }
 function render(){
   const term=searchKey(query.value)
@@ -4174,7 +4194,11 @@ async function fill(p,show=false){
       const params={size:120,ceiling:p.ceiling,floor:p.floor,cursor:p.cursor,topic:p.s.topic,
                     kind:p.s.type,label:p.s.label,q:literature.words(p.s.term).join(' '),latest:p.s.recent?'1':'0'}
       if(p.s.following&&p.s.areasChosen.length===1)params.topic=p.s.areasChosen[0]
-      const page=await service('feed',params)
+      let page=await service('feed',params)
+      const nearby=literature.nearbyDoi(p.s.term)
+      if(nearby&&currentPlan===p&&!params.cursor&&!p.rows.length&&!p.waiting.length&&page.papers?.length===0){
+        page=await service('feed',{...params,q:nearby})
+      }
       if(!Array.isArray(page.papers))throw new Error('Invalid metadata')
       p.ceiling=page.high;p.cursor=page.next;p.done=!page.next
       readOnlyOffline=false
@@ -4649,7 +4673,8 @@ async function wholeLibrary(resume){
     const row=p=>{
       const title=p.external?p.original:p.title
       const journal=journalShort[p.journal]||p.journal
-      const info=[journal,p.year].filter(Boolean).join(' · ')
+      const near=p.doi&&p.doi.toLowerCase()===literature.nearbyDoi(last)
+      const info=[journal,p.year,near?'相近编号 · DOI 末尾的句点不同 · '+p.doi:''].filter(Boolean).join(' · ')
       return `<div class="wholeRow"><button data-whole="${p.id}">
         <span dir="auto">${esc(title)}</span><small>${esc(info)}</small>
         </button>${nativePDF(p.id,files.get(p.id))}</div>`
@@ -4670,7 +4695,7 @@ async function wholeLibrary(resume){
       const q=literature.parse(input.value).term
       if(q===last)return
       last=q
-      const matches=q?papers.filter(p=>literature.match(p,q,edition.sections.items[p.id]?.pm||''))
+      const matches=q?papers.filter(p=>literature.searchMatch(p,q,edition.sections.items[p.id]?.pm||''))
         .map(p=>[p,literature.score(p,q)]).sort((a,b)=>b[1]-a[1]).map(([p])=>p):papers
       box.querySelector('#wholeCount').textContent=q?matches.length+' / '+papers.length+' 篇':papers.length+' 篇'
       box.querySelector('#wholeInfo').hidden=!!q
@@ -5556,27 +5581,14 @@ const readingDesk=(()=>{
     s.text=data
     s.meta={...pinned(s.paper),type:'xml',toc:data.chapters.map(x=>x.name),pm:data.pm,license:data.license}
   }
-  // A desktop service upgrade can interrupt an already verified PDF, even
-  // after the response headers arrive. Reconnect only to that local copy.
-  // Unknown papers, public servers and cancelled reads are never retried.
+  // Recover only the very same file in a verified library. External
+  // publishers, preprint downloads and personal files remain single-shot.
   async function readerPayload(p,addr,opts,pdfOnly=false){
-    const pauses=localService&&wholeCopies.has(p.id)?[350,1050,2200]:[]
-    for(;;){
-      if(opts.signal.aborted)throw new DOMException('Cancelled','AbortError')
-      let interrupted=false
-      try{
-        const r=await fetch(addr,opts)
-        if(!r.ok){
-          interrupted=[408,500,502,503,504].includes(r.status)
-          throw Error(r.status===404?'none':'network')
-        }
-        const xml=!pdfOnly&&r.headers.get('content-type')?.includes('application/json')
-        return {xml,data:xml?await r.json():await r.arrayBuffer()}
-      }catch(error){
-        if(opts.signal.aborted||!pauses.length||(!interrupted&&!(error instanceof TypeError)))throw error
-        await new Promise(resolve=>setTimeout(resolve,pauses.shift()))
-      }
-    }
+    const released=webEdition&&/^(?:archive\/[0-9a-f]{64}|publications\/PMC\d+\.1)\.pdf$/.test(addr)
+    return readResource(addr,opts,async r=>{
+      const xml=!pdfOnly&&r.headers.get('content-type')?.includes('application/json')
+      return {xml,data:xml?await r.json():await r.arrayBuffer()}
+    },released||localService&&wholeCopies.has(p.id))
   }
   async function remote(s,seq){
     const p=s.paper
@@ -6790,9 +6802,11 @@ function reelStatus(){
   const b=reelHere()?.querySelector('.reelNext b')
   if(b)b.textContent=result[reelIndex+1]||reelCanGrow()?'下一篇':'到末篇'
 }
+let alignedDeckHeight=0
 function alignReel(){
   const el=reelHere()
   if(!el||!reel.open)return
+  alignedDeckHeight=deck.clientHeight
   deck.scrollTo({top:el.offsetTop,behavior:'instant'})
 }
 function paintReel(){
@@ -7020,7 +7034,11 @@ reel.addEventListener('click',e=>{
   if(action==='prev'||action==='next')changeReel(action==='prev'?-1:1)
 })
 reel.addEventListener('cancel',e=>{e.preventDefault();leaveReel()})
-new ResizeObserver(()=>{if(reel.open&&!reelTouch)alignReel()}).observe(deck)
+// Opening the deck queues a resize notification even after paintReel aligned
+// it. Do not cancel a new key or swipe animation with an obsolete scroll.
+new ResizeObserver(()=>{
+  if(reel.open&&!reelTouch&&deck.clientHeight!==alignedDeckHeight)alignReel()
+}).observe(deck)
 
 // Draw from the included artwork and the public article fields only.
 function wrapChinese(ctx,text,max){
@@ -7742,12 +7760,13 @@ const folio=(()=>{
   }
   function searchRow(p){
     const title=p.external?p.original:p.title
+    const near=p.doi&&p.doi.toLowerCase()===literature.nearbyDoi(searchKey(query.value))
     const other=p.external?p.lead?p.title:p.guide?.hook:p.original
     const second=other&&other!==title?`<span class="folioIntro">${esc(other)}</span>`:''
     return `<article class="card folioResult${p.external?' catalogCard':''}" data-paper="${p.id}">
       <button type="button" class="open" data-open="${p.id}" aria-label="阅读 · ${esc(title)}">
         <span class="folioCopy">${imprint(p,false)}<span class="title" dir="auto">${esc(title)}</span>
-        ${second}<span class="folioDetail">${esc([p.author,p.doi].filter(Boolean).join(' · '))}</span></span>
+        ${second}<span class="folioDetail">${near?'相近编号 · DOI 末尾的句点不同<br>':''}${esc([p.author,p.doi].filter(Boolean).join(' · '))}</span></span>
       </button>${actions(p,false,true)}
     </article>`
   }
@@ -8371,6 +8390,28 @@ const clippings=(()=>{
 // reloads a reader or interrupts note writing. Only the local and published apps update.
 const publicLinks=new Map()
 const cloudCopies=new Map()
+// Read the body within the retry scope. Connections may break after headers.
+// Only our catalog and selected verified copies opt in. A missing document,
+// rate limit, aborted session or identity error must not cause another fetch.
+async function readResource(addr,opts,decode,reconnect=false){
+  const delays=reconnect?[350,1050,2200]:[]
+  for(;;){
+    if(opts.signal.aborted)throw new DOMException('Cancelled','AbortError')
+    let interrupted=false
+    try{
+      const response=await fetch(addr,opts)
+      if(!response.ok){
+        interrupted=[408,500,502,503,504].includes(response.status)
+        throw Error(response.status===404?'none':'network')
+      }
+      return await decode(response)
+    }catch(error){
+      if(opts.signal.aborted||!delays.length||(!interrupted&&!(error instanceof TypeError)))throw error
+      await new Promise(resolve=>setTimeout(resolve,delays.shift()))
+      opts={...opts,cache:'reload'}
+    }
+  }
+}
 function cloudText(id){return cloudCopies.get(id)?.kind==='text'}
 function cloudHref(id){
   const item=cloudCopies.get(id)
@@ -8434,9 +8475,9 @@ async function recentOpenPapers(stamp){
 }
 async function liveDocument(p,opts){
   const c=cloudCopies.get(p.id)
+  if(!c.live)return cloudDocument(p,await readResource(c.addr,opts,r=>r.json(),true))
   const reply=await fetch(c.addr,opts)
   if(!reply.ok)throw Error('none')
-  if(!c.live)return cloudDocument(p,await reply.json())
   const doc=new DOMParser().parseFromString(await reply.text(),'application/xml')
   const body=doc.querySelector('article > body')
   const doi=doc.querySelector('article-meta article-id[pub-id-type="doi"]')?.textContent.trim().toLowerCase()
@@ -8457,10 +8498,8 @@ const appUpdates=(()=>{
     if(!hosted||indexing||Date.now()-lastIndex<3600000)return
     indexing=true
     try{
-      const get=name=>fetch(name,{credentials:'omit',cache:'no-cache',signal:AbortSignal.timeout(30000)})
-      const [response,extra]=await Promise.all([get('catalog.json'),get('cloud.json').then(r=>r.ok?r.json():null).catch(()=>null)])
-      if(!response.ok)return
-      const records=await response.json()
+      const get=name=>readResource(name,{credentials:'omit',cache:'no-cache',signal:AbortSignal.timeout(30000)},r=>r.json(),true)
+      const [records,extra]=await Promise.all([get('catalog.json'),get('cloud.json').catch(()=>null)])
       if(!Array.isArray(records))return
       const merged=new Map(records.map(r=>[r.id,r]))
       if(Array.isArray(extra?.records)){

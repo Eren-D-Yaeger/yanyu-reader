@@ -1,7 +1,7 @@
 // Cache only this reader's public shell and material served under its own path.
 const scope=new URL(self.registration.scope)
 const prefix='yanyu-public-'+scope.pathname+'-'
-const name=prefix+'4c31a39edd8d4e42'
+const name=prefix+'b3eed513fc77c620'
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(name)
   await cache.add(new Request(new URL('./',scope),{cache:'reload'}))
@@ -10,6 +10,14 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   for(const k of await caches.keys())if(k.startsWith(prefix)&&k!==name)await caches.delete(k)
   await self.clients.claim()
+  // The first page loads the catalog before this worker controls the tab.
+  // Save that public metadata for a later offline search, not the full corpus.
+  const cache=await caches.open(name)
+  await Promise.allSettled(['catalog.json','cloud.json'].map(async path=>{
+    const url=new URL(path,scope)
+    if(await cache.match(url))return
+    await cache.add(new Request(url,{cache:'force-cache',credentials:'omit',signal:AbortSignal.timeout(20000)}))
+  }))
 })()))
 self.addEventListener('fetch',event=>{
   const req=event.request,url=new URL(req.url)
