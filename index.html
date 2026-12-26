@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta name="yanyu-build" content="e5219fab46bf122a"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold">
+<head><meta name="yanyu-build" content="4c31a39edd8d4e42"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
@@ -3195,6 +3195,38 @@ const literature=(()=>{
     const id=term+(version?'v'+version:'')
     return {id,term,version,url:'https://arxiv.org/abs/'+id,pdf:'https://arxiv.org/pdf/'+id}
   }
+  // The journal article and the repository manuscript have different identifiers,
+  // notes and reading positions. Use OpenAlex only to find a related identifier.
+  function versionURL(p){
+    const doi=fold(p?.doi)
+    if(!doiPattern.test(doi)||preprintLink(doi)||!plain(p.original))return
+    const parts=doi.split('/')
+    if(parts.some(t=>!t||t==='.'||t==='..'))return
+    return 'https://api.openalex.org/works/https://doi.org/'+parts.map(encodeURIComponent).join('/')+
+      '?select=ids,title,is_retracted,locations'
+  }
+  async function relatedPreprint(p,signal){
+    const url=versionURL(p)
+    if(!url)return
+    const r=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer'})
+    if(r.status===404)return
+    if(!r.ok)throw Error(r.status===429?'busy':'network')
+    const record=await r.json()
+    if(record?.is_retracted!==false||parse(record.ids?.doi).term!==fold(p.doi)||
+        plain(clean(record.title))!==plain(p.original)||!Array.isArray(record.locations))return
+    function fromRepository(value){
+      if(/^https?:\/\/(?:www\.)?arxiv\.org\/(?:abs|pdf)\//i.test(value))return preprintLink(value)
+    }
+    const expected=fromRepository(record.ids?.arxiv)
+    const byId=new Map()
+    for(const loc of record.locations){
+      if(loc?.is_oa!==true)continue
+      const link=fromRepository(loc.pdf_url),page=fromRepository(loc.landing_page_url)
+      if(!link||!(expected||page)||expected&&expected.term!==link.term||page&&page.term!==link.term)continue
+      byId.set(link.id,link)
+    }
+    if(byId.size===1)return byId.values().next().value
+  }
   // Called only after opening the PDF served for this precise arXiv ID.
   // An identifier is a safe label when the document has no usable heading.
   async function preprintRecord(input,details){
@@ -3274,7 +3306,7 @@ const literature=(()=>{
     if(!r.ok)throw Error(r.status===429?'busy':'network')
     return records(route,await r.json())
   }
-  return {parse,plain,words,match,score,sources,records,request,preprintLink,preprintRecord}
+  return {parse,plain,words,match,score,sources,records,request,preprintLink,preprintRecord,versionURL,relatedPreprint}
 })()
 
 // Shared by the reader, single-file edition and the optional publisher relay.
@@ -4665,10 +4697,16 @@ async function wholeLibrary(resume){
     box.innerHTML='<p class="explain">'+(webEdition?'暂时连不上云端论文库。':'未连上本机原版库。请先启动研遇。')+'</p><button class="simpleLink" data-action="wholeLibrary">重试</button>'
   }
 }
-if(hasArchive&&location.hash==='#fulltext')queueMicrotask(()=>{
+function showLibraryLink(){
+  if(!hasArchive||location.hash!=='#fulltext'||reader.open||reel.open)return
   history.replaceState(null,'',location.pathname+location.search)
   wholeLibrary()
-})
+}
+// An in-page link can change just the fragment of the current tab.
+if(hasArchive){
+  if(location.hash==='#fulltext')queueMicrotask(showLibraryLink)
+  window.addEventListener('hashchange',showLibraryLink)
+}
 function paperMenu(id){
   const p=byId.get(id),t=p.category
   const why=!db.personalize?'个性化推荐已关闭，仅按未读状态和学科分散排列。':
@@ -4815,10 +4853,11 @@ function records(){
     ${option('alarm','明天提醒我阅读','data-action="remind"')}`)
 }
 function readWhole(id,resume){
+  const fromQuery=query.value
   read(id)
   if(active?.id!==id||!reader.open)return
   if(resume)reader.addEventListener('close',()=>{
-    if(!reader.open&&!panel.open&&!reel.open&&!query.value)wholeLibrary(resume)
+    if(!reader.open&&!panel.open&&!reel.open&&query.value===fromQuery)wholeLibrary(resume)
   },{once:true})
   const original=reader.querySelector('[data-yx=original]')
   const start=reader.querySelector('[data-yx=primary]')
@@ -7722,6 +7761,13 @@ const folio=(()=>{
     const version=p.version?.replace(/^v/,'')||p.url?.match(/v(\d+)$/)?.[1]||''
     return !link.version||link.version===version
   }
+  function publishedArticle(plan){
+    const p=plan.rows[0]
+    if(!p?.external||p.kind==='预印本'||wholeCopies.has(p.id)||readingDesk.has(p)||!literature.versionURL(p))return
+    const q=literature.parse(query.value)
+    if(q.kind==='doi'&&literature.match(p,q.term)||
+       q.kind==='text'&&literature.plain(p.original)===literature.plain(q.term))return p
+  }
   function showSearch(plan){
     const box=$('#publicSearch')
     if(!box||!plan||!plan.s.term)return
@@ -7729,13 +7775,16 @@ const folio=(()=>{
     const names=literature.sources(query.value).map(r=>r[0])
     const btn=box.querySelector('[data-folio=lookup]')
     const quick=box.querySelector('[data-folio=preprint]')
-    const link=literature.preprintLink(query.value)
-    quick.hidden=!link||!!state?.direct||plan.rows.some(p=>wholeCopies.has(p.id)&&sameEdition(p,link))
+    const link=literature.preprintLink(state?.alternate||query.value)
+    const article=!link&&!state?.busy&&!state?.unmatched&&publishedArticle(plan)
+    quick.hidden=(!link&&!article)||!!state?.direct||!!link&&!state?.alternate&&plan.rows.some(p=>wholeCopies.has(p.id)&&sameEdition(p,link))
+    quick.textContent=article?'查预印本':state?.alternate?'读 arXiv 预印本':'读 arXiv 原版'
     btn.hidden=!names.length
     btn.textContent=state?.busy?'停止查找':state?.message?'重新查找':'联网查找'
-    box.querySelector('span').textContent=state?.message||
-       (!quick.hidden?'可用 DataCite 查题录，或按编号直接从 arXiv 读 PDF。':
+    const notice=state?.message||
+       (!quick.hidden&&link?'可用 DataCite 查题录，或按编号直接从 arXiv 读 PDF。':
         names.length?'联网时仅把检索词发给 '+names.join('、')+'。':'可以试试题名、DOI、arXiv 或 PubMed 编号。')
+    box.querySelector('span').textContent=notice+(article?' 查预印本时只向 OpenAlex 发送首篇的 DOI。':'')
   }
   function stopLookup(){
     if(!inFlight)return
@@ -7745,13 +7794,38 @@ const folio=(()=>{
     plan.web={message:'已停止，之前的结果仍在。'}
     showSearch(plan)
   }
+  async function findPreprint(plan,input,article){
+    if(!article||inFlight)return
+    if(!navigator.onLine){plan.web={message:'联网后可查询其他版本。'};showSearch(plan);return}
+    const ctrl=new AbortController()
+    inFlight={plan,input,ctrl}
+    plan.web={busy:true,message:'正在核对 DOI、题名和 arXiv 编号…'}
+    showSearch(plan)
+    const timer=setTimeout(()=>ctrl.abort(),16000)
+    try{
+      const found=await literature.relatedPreprint(article,ctrl.signal)
+      if(inFlight?.ctrl!==ctrl||currentPlan!==plan||input!==query.value)return
+      plan.web=found?{alternate:found.id,message:'另有 arXiv:'+found.id+' 预印本，内容可能与发表版不同。'}:
+        {unmatched:true,message:'没有找到能核对的 arXiv 预印本。可从题名查看原始出处。'}
+    }catch{
+      if(inFlight?.ctrl===ctrl)plan.web={message:'暂时查不到其他版本，可稍后再试。'}
+    }finally{
+      clearTimeout(timer)
+      if(inFlight?.ctrl===ctrl){
+        inFlight=null
+        if(currentPlan===plan)showSearch(plan)
+      }
+    }
+  }
   async function preprint(){
-    const plan=currentPlan,input=query.value,link=literature.preprintLink(input)
-    if(!plan||!link||reader.open)return
+    const plan=currentPlan,input=query.value,alternate=plan?.web?.alternate
+    const link=literature.preprintLink(alternate||input)
+    if(!plan||reader.open)return
+    if(!link)return findPreprint(plan,input,publishedArticle(plan))
     stopLookup()
-    const known=plan.rows.find(p=>sameEdition(p,link))
+    const known=(alternate?[...byId.values()]:plan.rows).find(p=>sameEdition(p,link))
     if(known&&(wholeCopies.has(known.id)||readingDesk.has(known)))return readWhole(known.id)
-    if(!navigator.onLine){plan.web={message:'这份预印本还没缓存，联网后可以打开。'};showSearch(plan);return}
+    if(!navigator.onLine){plan.web={alternate,message:'这份预印本还没缓存，联网后可以打开。'};showSearch(plan);return}
     const ctrl=new AbortController()
     inFlight={plan,input,ctrl}
     plan.web={busy:true,direct:true,message:'正在从 arXiv 打开原版 PDF…'}
@@ -7759,22 +7833,23 @@ const folio=(()=>{
     const timer=setTimeout(()=>ctrl.abort(),36000)
     let copy
     try{
-      copy=await readingDesk.loadPreprint(input,ctrl.signal)
+      copy=await readingDesk.loadPreprint(alternate||input,ctrl.signal)
       if(inFlight?.ctrl!==ctrl||currentPlan!==plan||input!==query.value||reader.open||panel.open||reel.open)return
       const p=known||importPaper(copy.raw)
       if(!p)throw Error('record')
-      if(!plan.rows.includes(p)){
+      if(!alternate&&!plan.rows.includes(p)){
         plan.rows.unshift(p)
         uniqueKeys(p).forEach(k=>plan.keys.add(k))
         plan.waiting=plan.waiting.filter(row=>row.id!==p.id)
       }
       inFlight=null
-      plan.web={message:'已从 arXiv 打开原版，共 '+copy.pdf.count+' 页。'}
+      plan.web={alternate,message:alternate?'另有 arXiv:'+alternate+' 预印本，内容可能与发表版不同。':
+        '已从 arXiv 打开原版，共 '+copy.pdf.count+' 页。'}
       render()
       readingDesk.showPreprint(p,copy)
       copy=null
     }catch{
-      if(inFlight?.ctrl===ctrl)plan.web={message:'暂时打不开这份 arXiv 原版。可核对编号和版本，或另查题录。'}
+      if(inFlight?.ctrl===ctrl)plan.web={alternate,message:'暂时打不开这份 arXiv 原版。可核对编号和版本，或另查题录。'}
     }finally{
       clearTimeout(timer)
       copy?.pdf.destroy()
