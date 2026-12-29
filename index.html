@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta name="yanyu-build" content="5bfc2ff63abfb018"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold"><meta name="yanyu-revision" content="a60af699">
+<head><meta name="yanyu-build" content="e9e63ddb2b5dd554"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold"><meta name="yanyu-revision" content="5bb58c76">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
@@ -1447,6 +1447,16 @@ html[data-paper-link] #feed .art,html:has(#reader[open]) #feed .art{background-i
   .deskHint>a{display:flex;justify-content:start}
   .deviceInfo{font-size:15px}
 }
+/* System WebViews without dynamic viewport units still need room to scroll. */
+@supports not (height:100dvh){
+  #panel{max-height:90vh}
+  #reader,#reel{height:89vh}
+  @media(max-width:760px){
+    #reader,#reel{height:100vh}
+    .readerLayout:not(.inText) .hero{height:clamp(112px,21vh,223px)}
+    #reel .reelArt{height:clamp(26vh,100vh - 432px,52vh)}
+  }
+}
 .androidUpgrade{margin:4px 0 16px;padding:13px 14px;background:#edf5ef;color:#123e33;border-left:3px solid var(--green);display:flex;align-items:center;justify-content:space-between;gap:8px}
 .androidUpgrade[hidden],.androidUpgrade [hidden]{display:none!important}
 .androidUpgrade b{font-size:16px;line-height:1.5}
@@ -1785,6 +1795,32 @@ html[data-paper-link] #feed .art,html:has(#reader[open]) #feed .art{background-i
 
    END OF TERMS AND CONDITIONS
 </template><script>'use strict'
+// Run before the catalogue and the Android update banner. Android 11 system
+// images can still ship WebView 83, independently of the Android API level.
+function readerRuntime(){
+  const add=(target,name,fn)=>{
+    if(typeof target[name]!=='function')Object.defineProperty(target,name,{value:fn,writable:true,configurable:true})
+  }
+  add(Object,'hasOwn',(o,key)=>Object.prototype.hasOwnProperty.call(o,key))
+  add(Array.prototype,'at',function(index){
+    const i=Math.trunc(index)||0
+    const n=i<0?this.length+i:i
+    return n<0||n>=this.length?undefined:this[n]
+  })
+  add(Element.prototype,'replaceChildren',function(...items){
+    const next=document.createDocumentFragment()
+    next.append(...items)
+    this.textContent=''
+    this.appendChild(next)
+  })
+  add(AbortSignal,'timeout',ms=>{
+    const controller=new AbortController()
+    setTimeout(()=>controller.abort(),ms)
+    return controller.signal
+  })
+}
+readerRuntime()
+
 // Civil dates must follow the reader's calendar, including DST transitions.
 function dayKey(date=new Date()){
   return [date.getFullYear(),date.getMonth()+1,date.getDate()].map(n=>String(n).padStart(2,'0')).join('-')
@@ -2002,7 +2038,7 @@ function reviewPick(db,questions,date){
 }
 function logAction(db,kind,id,now){
   const date=dayKey(now)
-  const bucket=db.activity[date]??={open:[],read:[],via:[],from:[],tried:[],right:[],source:[]}
+  const bucket=db.activity[date]??(db.activity[date]={open:[],read:[],via:[],from:[],tried:[],right:[],source:[]})
   if(!bucket[kind].includes(id))bucket[kind].push(id)
   for(const k of Object.keys(db.activity).sort().slice(0,-90))delete db.activity[k]
 }
@@ -2958,7 +2994,7 @@ function readingGuide(p,manual,spot){
 // prompt, never a claim about every resident or an unsupported sample size.
 const studyPlaces=`Egypt 埃及|India 印度|China 中国|United States 美国|U.S. 美国|United Kingdom 英国|UK 英国|USA 美国|France 法国|Germany 德国|Italy 意大利|Spain 西班牙|Canada 加拿大|Australia 澳大利亚|Japan 日本|Korea 韩国|Singapore 新加坡|Russia 俄罗斯|Pakistan 巴基斯坦|Nepal 尼泊尔|Thailand 泰国|Indonesia 印度尼西亚|Philippines 菲律宾|Bangladesh 孟加拉国|Malaysia 马来西亚|Vietnam 越南|Viet Nam 越南|Laos 老挝|Mongolia 蒙古国|Iran 伊朗|Iraq 伊拉克|Türkiye 土耳其|Turkey 土耳其|Saudi Arabia 沙特阿拉伯|Jordan 约旦|Yemen 也门|Israel 以色列|Tunisia 突尼斯|Morocco 摩洛哥|Uganda 乌干达|Kenya 肯尼亚|South Africa 南非|Africa 非洲|Nigeria 尼日利亚|Ethiopia 埃塞俄比亚|Zambia 赞比亚|Zimbabwe 津巴布韦|Mozambique 莫桑比克|Ghana 加纳|Rwanda 卢旺达|Senegal 塞内加尔|Tanzania 坦桑尼亚|Cameroon 喀麦隆|Malawi 马拉维|Botswana 博茨瓦纳|Algeria 阿尔及利亚|Chad 乍得|Mali 马里|Sudan 苏丹|Brazil 巴西|Peru 秘鲁|Costa Rica 哥斯达黎加|Belize 伯利兹|Chile 智利|Colombia 哥伦比亚|Mexico 墨西哥|Argentina 阿根廷|Ukraine 乌克兰|Poland 波兰|Bulgaria 保加利亚|Romania 罗马尼亚|Czechia 捷克|Ireland 爱尔兰|Portugal 葡萄牙|Greece 希腊|Austria 奥地利|Finland 芬兰|Switzerland 瑞士|Netherlands 荷兰|Sweden 瑞典|Belgium 比利时|Norway 挪威|Denmark 丹麦|Iceland 冰岛|New Zealand 新西兰|Sri Lanka 斯里兰卡|Kazakhstan 哈萨克斯坦|Uzbekistan 乌兹别克斯坦|Micronesia 密克罗尼西亚|Papua New Guinea 巴布亚新几内亚|Latin America 拉丁美洲|Europe 欧洲|Asia 亚洲|Caribbean 加勒比地区|Pacific 太平洋地区|Antarctica 南极洲|Arctic 北极|London 伦敦|Beijing 北京|Hong Kong 香港|Shanghai 上海|North America 北美洲|China's 中国|Guangzhou 广州|California 加利福尼亚州`.split('|').map(pair=>{
   const split=pair.lastIndexOf(' ')
-  return [new RegExp('\\b'+pair.slice(0,split).replaceAll('.','\\.')+'(?=\\W|$)','i'),pair.slice(split+1)]
+  return [new RegExp('\\b'+pair.slice(0,split).replace(/\./g,'\\.')+'(?=\\W|$)','i'),pair.slice(split+1)]
 })
 function placeOf(title){
   return studyPlaces.find(([rx])=>rx.test(title))?.[1]||''
