@@ -1,5 +1,6 @@
 """Yanyu public library. Only public source records, no local account or database."""
 from pathlib import Path
+from html import unescape
 from datetime import date, datetime, timezone, timedelta
 from hashlib import sha256
 import argparse, base64, json, os, re, shutil, time
@@ -29,7 +30,7 @@ def get(url):
     with urlopen(req,timeout=17) as r:
         return r.read()
 
-def recent(today,fetch=get,*,deposited=False):
+def recent(today,fetch=get,*,deposited=False,terms=()):
     query='LICENSE:"cc by" AND HAS_PDF:Y AND IN_PMC:Y AND HAS_DOI:Y AND FIRST_PDATE:[%s TO %s] SORT_DATE:y'%(today-timedelta(days=45), today)
     options=dict(query=query,format='json',pageSize=160)
     if deposited:
@@ -37,14 +38,25 @@ def recent(today,fetch=get,*,deposited=False):
         options.update(query=('LICENSE:"cc by" AND HAS_PDF:Y AND IN_PMC:Y AND HAS_DOI:Y '
             'AND FT_CDATE:[%s TO %s] AND FIRST_PDATE:[%s TO %s]')%(
             today-timedelta(days=7),today,today-timedelta(days=150),today),sort='FT_CDATE_D desc',pageSize=80)
+    if terms:
+        title_clause=' OR '.join('TITLE:"'+term+'"' for term in terms)
+        options.update(query=('LICENSE:"cc by" AND HAS_PDF:Y AND IN_PMC:Y AND HAS_DOI:Y '
+            'AND FIRST_PDATE:[%s TO %s] AND (%s) SORT_DATE:y')%(
+            today-timedelta(days=730),today,title_clause),pageSize=32)
     data=json.loads(fetch(API+urlencode(options)))
     for item in data['resultList']['result']:
         pm=item.get('pmcid','')
         doi=item.get('doi','').lower()
         when=item.get('firstPublicationDate','')
         if not PM.fullmatch(pm) or not DOI.fullmatch(doi) or not re.fullmatch(r'\d{4}-\d\d-\d\d',when) or when>str(today):continue
-        title=re.sub('<[^>]*>','',item.get('title','')).strip().rstrip('.')
+        title=re.sub('<[^>]*>','',unescape(item.get('title') or '')).strip().rstrip('.')
+        # A correction may repeat the complete original title and DOI terms.
+        if re.match(r'^(?:editorial(?: note)?|correction|erratum|corrigendum|addendum|withdrawn|'
+                    r'expression of concern|publisher.s note|author correction|publisher correction)'
+                    r'(?:\s*[:–—-]|\s+(?:to|for)\s+|$)',title,re.I):continue
+        if re.search(r'\b(?:retraction|retracted publication|published erratum|editorial)\b',item.get('pubType') or '',re.I):continue
         if not 13<=len(title)<=600 or not item.get('authorString') or 'retract' in title.lower():continue
+        if terms and not any(' '+term+' ' in title_words(title) for term in terms):continue
         yield dict(id='w'+sha256(('doi:'+doi).encode()).hexdigest()[:24],original=title,year=int(when[:4]),date=when,
               category='综合研究',kind='期刊论文',source='Europe PMC',doi=doi,url='https://pmc.ncbi.nlm.nih.gov/articles/'+pm+'/',
               journal=item.get('journalTitle') or 'Europe PMC',author=item['authorString'][:190],
@@ -87,7 +99,44 @@ def published_ids(root):
     m=re.search(r'name="yanyu-publications" content="([a-z0-9,]+)"',head)
     return set(m[1].split(',')) if m else set()
 
-def tick(seed,state,batch=20,fetch=get,curated=()):
+def published_groups(root):
+    # This is the same public vocabulary the reader ships. Read literals only,
+    # never execute reader code or base the refresh on a user's search history.
+    page=(root/'index.html').read_text('utf8')
+    data=re.search(r'const fieldTerms=\x60([^\x60]+)\x60',page)
+    if not data:
+        print('No public subject index. Continuing regular collection.',flush=True)
+        return {}
+    groups={}
+    for line in data[1].splitlines():
+        name,sep,raw=line.partition('|')
+        if not sep:continue
+        terms=[s.strip().lower() for s in re.split('[,=]',raw)]
+        words=dict.fromkeys(s for s in terms if re.fullmatch(r'[a-z][a-z0-9 ]{1,60}',s))
+        if words:groups[name]=tuple(words)
+    return groups
+
+def title_words(title):
+    return ' '+re.sub(r'[^a-z0-9]+',' ',title.lower()).strip()+' '
+
+def coverage_gaps(rows,groups,curated):
+    # Count verified, distinct, reflowable texts. Use the feed to confirm
+    # actual coverage after publishing. Short forms can be ambiguous in PMC.
+    texts={r['text']:title_words(r['original']) for r in rows
+           if r.get('text') and r['id'] not in curated and not r.get('remote')}
+    sparse=[]
+    for name,terms in groups.items():
+        needles=[' '+t+' ' for t in terms]
+        count=0
+        for title in texts.values():
+            if any(t in title for t in needles):count+=1
+            if count>=3:break
+        specific=[t for t in terms if ' ' in t]
+        query=specific if len(specific)>=3 else [t for t in terms if len(t)>3]
+        if count<3 and query:sparse.append((count,name,tuple(query[:10])))
+    return sorted(sparse)
+
+def tick(seed,state,batch=20,fetch=get,curated=(),groups=None):
     state.mkdir(parents=True,exist_ok=True)
     today=datetime.now(timezone.utc).date()
     index=state/'cloud.json'
@@ -98,16 +147,18 @@ def tick(seed,state,batch=20,fetch=get,curated=()):
     extra={r['id']:r for r in stored['records']}
     bydoi={r.get('doi','').lower():r for r in [*extra.values(),*seed] if r.get('doi')}
     fresh=[];recently_deposited=[];errors=0;failures=0
+    def discover(group,**options):
+        for r in recent(today,fetch,**options):
+            uid=r['id']
+            same=bydoi.get(r['doi'])
+            if same and (same['id']!=uid or same.get('text') or same.get('remote')):continue
+            if extra.get(uid,{}).get('text'):continue
+            if any(row.get('doi','').lower()!=r['doi'] for row in (original.get(uid),extra.get(uid)) if row):continue
+            bydoi[r['doi']]=r
+            group.append(r)
     for deposited,group in ((False,fresh),(True,recently_deposited)):
         try:
-            for r in recent(today,fetch,deposited=deposited):
-                uid=r['id']
-                same=bydoi.get(r['doi'])
-                if same and (same['id']!=uid or same.get('text') or same.get('remote')):continue
-                if extra.get(uid,{}).get('text'):continue
-                if any(row.get('doi','').lower()!=r['doi'] for row in (original.get(uid),extra.get(uid)) if row):continue
-                bydoi[r['doi']]=r
-                group.append(r)
+            discover(group,deposited=deposited)
         except Exception as e:
             failures+=1
             print('Europe PMC search failed',deposited,type(e).__name__,flush=True)
@@ -121,12 +172,35 @@ def tick(seed,state,batch=20,fetch=get,curated=()):
             uid=r['id']
             if uid in curated or uid in work or original.get(uid,{}).get('remote') or extra.get(uid,{}).get('text') or attempts.get(uid,'')>=str(today-timedelta(days=7)):continue
             work[uid]=r
-    take(recently_deposited,max(1,batch//3))
-    take(fresh,max(1,batch*2//3))
+    # Fill gaps within the usual batch. Keep at least half the slots for
+    # first publications, new deposits and unfinished catalogue records.
+    if groups and batch>=4:
+        gaps=coverage_gaps({**original,**extra}.values(),groups,curated)
+        lanes=[]
+        # Rotate peers so an empty source does not strand other subjects.
+        rotation=today.toordinal()
+        gaps.sort(key=lambda g:(g[0],sha256(encode([rotation,g[1]])).digest()))
+        for count,name,terms in gaps[:min(4,batch//2)]:
+            rows=[]
+            try:
+                discover(rows,terms=terms)
+                lanes.append((3-count,rows))
+                print('Topic',name,'texts',count,'candidates',len(rows),flush=True)
+            except Exception as e:
+                errors+=1
+                print('Topic query failed',name,type(e).__name__,flush=True)
+            if fetch is get:time.sleep(.32)
+        for turn in range(3):
+            for missing,rows in lanes:
+                if turn<missing:take(rows,min(len(work)+1,batch//2))
+    regular=batch-len(work)
+    offset=len(work)
+    take(recently_deposited,offset+max(1,regular//3))
+    take(fresh,offset+max(1,regular*2//3))
     take(prior,batch)
     take(recently_deposited,batch)
     take(fresh,batch)
-    added=0;new=0
+    added=0;new=0;article_errors=0
     for uid,r in work.items():
         try:
             res=article(r,fetch)
@@ -140,10 +214,11 @@ def tick(seed,state,batch=20,fetch=get,curated=()):
                 added+=1
         except Exception as e:
             errors+=1
+            article_errors+=1
             attempts[uid]=str(today-timedelta(days=6))
             print(pmid(r),type(e).__name__,flush=True)
         if fetch is get:time.sleep(.32)
-    if not added and (failures==2 or (work and errors==len(work))):
+    if not added and (failures==2 or (work and article_errors==len(work))):
         raise RuntimeError('Sources unavailable. Keep previous snapshot.')
     save(queue,attempts)
     out={'utc':datetime.now(timezone.utc).isoformat(timespec='seconds'),'run':os.getenv('GITHUB_RUN_ID',''),
@@ -341,5 +416,5 @@ if __name__=='__main__':
     cli.add_argument('--batch',type=int,default=20)
     cli.add_argument('--stage-only',action='store_true')
     args=cli.parse_args()
-    if not args.stage_only:tick(json.loads((args.root/'catalog.json').read_bytes()),args.state,args.batch,curated=published_ids(args.root))
+    if not args.stage_only:tick(json.loads((args.root/'catalog.json').read_bytes()),args.state,args.batch,curated=published_ids(args.root),groups=published_groups(args.root))
     if args.output:stage(args.root,args.state,args.output)
