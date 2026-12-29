@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta name="yanyu-build" content="4092081fc8b63939"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold"><meta name="yanyu-revision" content="3a931589">
+<head><meta name="yanyu-build" content="c6665ad892bf79d7"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold"><meta name="yanyu-revision" content="669cd101">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
@@ -696,7 +696,9 @@ html.editing,html.editing body{overflow:hidden;overscroll-behavior:none}
 }
 #reader .readerLayout.inText{display:flex;width:100%;height:100%;overflow:hidden;touch-action:auto}
 .inText .paper{width:100%;height:100%;overflow:hidden}
-.inText .hero,.inText .articleBody,.inText .paperHead>:not(.yxHeading,.close),.inText~.pager{display:none}
+.inText .hero,.inText .articleBody,.inText~.pager{display:none}
+/* Keep the guide separate from the full-text surface on older WebViews. */
+.inText .paperHead>:not(.yxHeading):not(.close):not(.listenTrigger){display:none}
 .inText .paperHead{position:static;padding:8px 18px 8px 14px;border-bottom:1px solid #eceef1;gap:15px}
 .inText .close{flex:none}
 .yxHeading{gap:22px;min-width:0;flex:1}
@@ -751,7 +753,7 @@ html.editing,html.editing body{overflow:hidden;overscroll-behavior:none}
 .yxTableHint{margin:0 0 10px;line-height:1.6}
 .yxTable{overflow:auto;scrollbar-width:thin;overflow-wrap:normal}
 .yxTable table{border-collapse:separate;border-spacing:0;min-width:640px;font-size:14px;line-height:1.5;text-align:left}
-.yxTable :is(th,td){padding:9px 10px;border-bottom:1px solid #e6e8eb;border-right:1px solid #eee}
+.yxTable th,.yxTable td{padding:9px 10px;border-bottom:1px solid #e6e8eb;border-right:1px solid #eee}
 .yxTable th{font-size:13px;color:#353943;background:#f4f5f7}
 .yxTable caption{text-align:left;font-size:15px;margin-bottom:13px;line-height:1.6}
 .yxTable caption{width:min(100%,calc(100vw - 48px));position:sticky;left:0}
@@ -786,7 +788,7 @@ html.editing,html.editing body{overflow:hidden;overscroll-behavior:none}
 #yxSurface mark,.yxHit{background:#ffec99;color:inherit}
 .yxSheet .yxHit{position:absolute;mix-blend-mode:multiply}
 @media (hover:hover){
-  #yxSurface button:not(:disabled,.yxImage):hover,#yxOffer button:hover,#yxRoutes button:hover{background:#fcecef;color:#ac1f39}
+  #yxSurface button:not(:disabled):not(.yxImage):hover,#yxOffer button:hover,#yxRoutes button:hover{background:#fcecef;color:#ac1f39}
 }
 @media(max-width:900px){
   #yxSurface{grid-template-columns:180px minmax(0,1fr)}
@@ -1089,7 +1091,7 @@ body.twoColumns .card .heart{margin-right:0}
 .folioStatus{font-size:inherit;white-space:nowrap;color:var(--muted)}
 .folioStatus:is([data-access=pinned],[data-access=cached],[data-access=online],[data-access=verified]){color:var(--green)}
 .folioSource .kind{position:static;color:var(--accent);font:inherit;padding:0;background:transparent}
-.card:not(.folioStory,.folioResult) .folioStatus{display:block;margin:5px 4px;font-size:12px}
+.card:not(.folioStory):not(.folioResult) .folioStatus{display:block;margin:5px 4px;font-size:12px}
 .folioList .folioLead .open{flex-direction:row;align-items:center;gap:clamp(22px,3.2vw,64px)}
 .folioList .folioLead .cover{width:56%;aspect-ratio:1.91}
 .folioList .folioLead .title{font-size:clamp(26px,2.5vw,39px);letter-spacing:-.02em;line-height:1.38}
@@ -1301,8 +1303,8 @@ body.twoColumns .card .heart{margin-right:0}
 #reader .paperFoot button[aria-pressed=true]{color:var(--accent)}
 #reader .paperFoot button.solid{margin:0;padding-inline:19px;font-weight:500;color:var(--paper);border-radius:5px;min-height:43px}
 #reader .paperFoot button.solid svg{display:none}
-#reader .paperFoot [data-yx=outline],#reader .paperFoot [data-yx=advance],#reader .inText .paperFoot :is(.act,.nextText){display:none}
-#reader .inText .paperFoot :is([data-yx=outline],[data-yx=advance]){display:inline-flex}
+#reader .paperFoot [data-yx=outline],#reader .paperFoot [data-yx=advance],#reader .inText .paperFoot .act,#reader .inText .paperFoot .nextText{display:none}
+#reader .inText .paperFoot [data-yx=outline],#reader .inText .paperFoot [data-yx=advance]{display:inline-flex}
 #reader .inText .paperFoot [data-yx=advance]{color:var(--ink)}
 #reader .inText .paperFoot [data-yx=primary]{display:none}
 #reader.clipPrivate .inText .paperFoot [data-clip]{display:none}
@@ -1362,7 +1364,7 @@ body.twoColumns .card .heart{margin-right:0}
   #reader .paperFoot{padding-inline:12px}
   #reader .paperFoot button{gap:3px;min-width:36px}
   #reader .paperFoot button.solid{padding-inline:15px;font-size:14px}
-  #reader .paperFoot :is([data-clip=pen],[data-clip=list]) svg{width:16px;height:16px}
+  #reader .paperFoot [data-clip=pen] svg,#reader .paperFoot [data-clip=list] svg{width:16px;height:16px}
   #reader .paperFoot button[data-clip=pen][aria-pressed=true] svg{display:none}
   #reader .yxWords .yxPage,#reader .yxEnd,#reader .yxCredit{padding-inline:var(--side)}
   #reader .yxWords .yxPage h3{font-size:23px}
@@ -1375,7 +1377,9 @@ body.twoColumns .card .heart{margin-right:0}
   #reader .paperFoot{padding-inline:7px}
   #reader .inText .paperFoot{padding-inline:12px}
   #reader .paperFoot button.solid{padding-inline:10px;font-size:13px}
-  #reader .readerLayout:not(.inText) .paperFoot :is([data-clip=pen],[data-clip=list],.nextText) svg{display:none}
+  #reader .readerLayout:not(.inText) .paperFoot [data-clip=pen] svg,
+  #reader .readerLayout:not(.inText) .paperFoot [data-clip=list] svg,
+  #reader .readerLayout:not(.inText) .paperFoot .nextText svg{display:none}
   #reader #yxOffer .yxCheck{gap:6px}
   #reader #yxOffer .yxCheck button{font-size:12px}
   #reader #yxOffer .yxCheck button[data-yx=go] svg{display:none}
@@ -1479,6 +1483,15 @@ html[data-paper-link] #feed .art,html:has(#reader[open]) #feed .art{background-i
     #reel .reelBadges span+span,#reel .reelBadges button+span{margin-left:7px}
   }
 }
+@supports not (padding-inline:1px){
+  #reader .yxWords .yxPage,#reader .yxEnd,#reader .yxCredit{padding-left:var(--side);padding-right:var(--side)}
+  #reader .yxWords .yxPage{padding-bottom:14px}
+  #reader .yxSpotRail{padding-left:12px;padding-right:12px}
+  #reader .paperFoot{padding-left:12px;padding-right:12px}
+  #reader .by .journal{margin-right:10px}
+  #reader .yxHeading h2{margin-left:6px}
+  #reader .yxCredit summary{padding:10px 0}
+}
 /* Sprite sheets contain square cells. Width-relative padding preserves their
    crop on engines without container query units or aspect-ratio. */
 @supports not (width:1cqw){
@@ -1538,11 +1551,12 @@ html[data-paper-link] #feed .art,html:has(#reader[open]) #feed .art{background-i
 .listenProgress progress::-webkit-progress-value{background:var(--green)}
 .listenControls{padding:4px 0}
 .listenIcon,.listenRate{width:44px;border-radius:50%;font-size:14px;color:var(--ink);font-weight:600}
-.listenControls :is(.play,.pause),.listenDock :is(.play,.pause){background:var(--green);color:white}
-.listenControls :is(.play,.pause){width:54px;height:54px}
+.listenControls .play,.listenControls .pause,.listenDock .play,.listenDock .pause{background:var(--green);color:white}
+.listenControls .play,.listenControls .pause{width:54px;height:54px}
 .listenLine{background:#ffefba;outline:3px solid #ffefba}
 .listenDock{position:fixed;right:24px;bottom:24px;background:var(--paper);border:1px solid var(--rule);border-radius:12px;display:flex;align-items:center;padding:7px;gap:5px;width:min(372px,94vw);box-shadow:0 3px 14px #14242017;z-index:8}
-.listenDock[hidden],body:has(#reader[open],#panel[open]) .listenDock{display:none}
+.listenDock[hidden],html.reading .listenDock,html.editing .listenDock{display:none}
+body:has(#reader[open],#panel[open]) .listenDock{display:none}
 .listenDock [data-audio=open]{justify-content:flex-start;gap:10px;flex:1;min-width:0;text-align:left;padding-left:7px;font-size:14px;font-weight:600}
 .listenDock [data-audio=open] svg{flex:none;color:var(--green)}
 .listenDock span,.listenDock small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -1556,7 +1570,7 @@ html[data-paper-link] #feed .art,html:has(#reader[open]) #feed .art{background-i
 @media(max-width:370px){
   #reader .paperHead .listenTrigger span{display:none}
   .listenControls{gap:1px}
-  .listenControls :is(.play,.pause){width:46px;height:46px}
+  .listenControls .play,.listenControls .pause{width:46px;height:46px}
 }
 
 /* Field navigation uses the same type and baseline as the magazine. */
