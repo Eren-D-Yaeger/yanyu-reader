@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta name="yanyu-build" content="44734b3ee29fb09e"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold"><meta name="yanyu-revision" content="0831d24a">
+<head><meta name="yanyu-build" content="64f642ce306493db"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold"><meta name="yanyu-revision" content="bf427f22">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
@@ -1472,7 +1472,7 @@ html[data-paper-link] #feed .art,html:has(#reader[open]) #feed .art{background-i
 .listenHint,.listenProblem{color:var(--muted);font-size:13px;line-height:1.65;margin:12px 0 2px}
 .listenProblem{color:var(--accent);margin-bottom:14px}
 .listenProblem button,.listenInstall,.listenLocate{font-size:14px;color:var(--green);gap:4px}
-.listenProblem button{display:block;text-decoration:underline}
+.listenBody .listenProblem button{padding-right:20px;text-decoration:underline}
 .listenMeta,.listenControls,.listenProgress{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .listenMeta{color:var(--muted);font-size:13px;margin-top:6px}
 .listenMeta b{color:var(--green);font-weight:600}
@@ -6688,7 +6688,7 @@ const readingDesk=(()=>{
     }
     if(!valid(s)||!alive())return []
     if(!s.opened||!s.ready)throw Error(s.note||'未能取得正文，可以先听导读。')
-    const list=[],start=s.i,paint=s.paint,doc=s.pdf
+    const list=[],skipped=[],start=s.i,paint=s.paint,doc=s.pdf
     const live=()=>valid(s)&&s.opened&&s.paint===paint&&alive()
     const currentLine=()=>{
       const box=at('.yxScroll').getBoundingClientRect()
@@ -6712,10 +6712,11 @@ const readingDesk=(()=>{
         progress(i-start+1,s.n-start)
         const paragraphs=await doc.readAloud(i,snapshot?.rows.get(i+':pdf')?.source)
         if(!live())return []
+        if(!paragraphs.some(t=>/[\p{L}\p{N}]/u.test(t)))skipped.push(i+1)
         paragraphs.forEach((str,line)=>list.push([label,str,i,line,'pdf']))
       }
     }
-    return list
+    return {rows:list,skipped}
   }
   function voiceLocate(id,i,line){
     const s=session
@@ -9534,7 +9535,7 @@ const paperAudio=(()=>{
   bar.hidden=true
   document.body.appendChild(bar)
   function clean(s){
-    return String(s||'').replace(/[\u0000-\u001f\u00ad\u200b]/g,' ').replace(/\s+/g,' ').trim()
+    return String(s||'').replace(/^\x9f={20,}\x9f/,'').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b]/g,' ').replace(/\s+/g,' ').trim()
   }
   function language(s){
     // Author citations such as "Wu et al." are not French sentences.
@@ -9579,10 +9580,43 @@ const paperAudio=(()=>{
       [['导读',p.summary],['方法',p.method],['研究局限',p.limit]]
     return rows.filter(x=>clean(x[1]))
   }
+  // The public repository sometimes prepends a machine-readable cover sheet.
+  // Only trim it when the exact delimiter, title and section markers agree.
+  // Never trim a user-selected starting point or a translated paragraph.
+  function articleStart(rows,track,snapshot){
+    if(snapshot||track.privateFile||!/^JOURNAL INFORMATION\s*=+/i.test(rows[0]?.[1]||''))return rows
+    const body=rows.findIndex(x=>/^\x9f={20,}\x9f/.test(x[1]))
+    if(body<1)return rows
+    const header=rows.slice(0,body)
+    if(!header.some(x=>/^ARTICLE INFORMATION\s*=+/i.test(x[1])))return rows
+    const title=header.find(x=>[clean(active?.original),clean(active?.title)].includes(clean(x[1])))
+    if(!title)return rows
+    const keep=header.filter(x=>x===title||/^(Keywords?|Abstract)\s*:/i.test(x[1]))
+    track.preface=true
+    return keep.concat(rows.slice(body))
+  }
+  function unspoken(pdf){
+    if(!pdf.length)return ''
+    const runs=[]
+    for(const page of pdf){
+      const last=runs.at(-1)
+      if(last&&page===last[1]+1)last[1]=page
+      else runs.push([page,page])
+    }
+    const range=runs.map(([a,b])=>a===b?String(a):a+'–'+b).join('、')
+    return '第 '+range+' 页没有可朗读的文字，已跳过。图片和公式请看原版。'
+  }
   function prepare(rows){
     const parts=[]
     for(const [label,text,page=-1,line=-1,pdf,forced] of rows)
       for(const value of split(text))parts.push({label,text:value,page,line,lang:forced||language(value)})
+    // Keep isolated names and citations in the language of the document.
+    // Switching voices for one Spanish title in an English bibliography
+    // would otherwise require a language pack just for that reference.
+    const latin=['en','fr','de','it','es','pt','nl','tr','pl','id','vi']
+    const en=parts.filter(x=>x.lang==='en').length
+    const other=parts.filter(x=>x.lang!=='en'&&latin.includes(x.lang))
+    if(en>=20&&other.length*20<en)for(const part of other)part.lang='en'
     return parts
   }
   const action=(k,name,content,attrs='')=>'<button type="button" aria-label="'+esc(name)+'" data-audio="'+k+'" '+attrs+'>'+content+'</button>'
@@ -9597,6 +9631,7 @@ const paperAudio=(()=>{
       '<div class="listenControls">'+action('speed','调整语速，当前 '+rate+' 倍',rate+'×','class="listenRate"')+
       control('prev','上一段',s.index===0?'disabled':'')+control(toggle,toggle==='play'?'继续朗读':'暂停朗读')+
       control('next','下一段',s.index+1>=s.count?'disabled':'')+control('stop','停止朗读')+'</div>'+
+      (s.notice?'<p class="listenHint" role="status">'+esc(s.notice)+'</p>':'')+
       (canFind?action('locate','回到正在听的原文','回到正在听的原文 '+icon('next'),'class="listenLocate"'):'')+'</section>'
   }
   function option(k,title,note,primary=false){
@@ -9609,7 +9644,7 @@ const paperAudio=(()=>{
     if(oldApp())return '<p>更新研遇安卓安装包后，即可锁屏听论文。覆盖安装会保留笔记。</p><a class="listenInstall" href="'+apk+'">下载安卓新版</a>'
     if(!android()&&!browser())return '<p>当前浏览器没有可用的语音朗读功能。</p><a class="listenInstall" href="'+apk+'">下载安卓版听论文</a>'
     let html=current?playing(current):''
-    if(problem)html+='<div role="alert" class="listenProblem">'+esc(problem)+(android()?action('settings','打开手机语音设置','语音设置'):'')+'</div>'
+    if(problem)html+='<div role="alert" class="listenProblem">'+esc(problem)+(android()&&/语音|引擎/.test(problem)?(/缺少/.test(problem)?action('voices','选择本地语音包','选择语音包'):'')+action('settings','打开手机语音设置','语音设置'):'')+'</div>'
     if(loading)return html+'<p role="status">'+esc(loading)+'</p>'+action('cancel','取消准备','取消准备')
     if(s){
       const mode=window.yanyuCloud?.speechSnapshot()
@@ -9720,14 +9755,22 @@ const paperAudio=(()=>{
     loading='正在准备正文…'
     paint()
     try{
-      const rows=await readingDesk.voiceText((i,n)=>{
+      const result=await readingDesk.voiceText((i,n)=>{
         loading='正在提取文字 · '+i+' / '+n+' 页'
         show()
       },()=>seq===job,snapshot)
       if(seq!==job)return
       loading=''
       if(!reader.open||active?.id!==info.id)return paint()
+      if(!result?.rows){
+        problem='阅读位置已变化，请从当前位置重新播放。'
+        paint()
+        if(!panel.open)openPlayer()
+        return
+      }
+      const {rows,skipped}=result
       if(!rows.length)throw Error('没有可朗读的文字。扫描版 PDF 需要可选中的文字层。')
+      track.notice=unspoken(skipped)
       if(snapshot&&!snapshot.original){
         const t=plan(rows,snapshot)
         if(t.translated&&t.missing){
@@ -9738,7 +9781,8 @@ const paperAudio=(()=>{
         }
         if(t.translated)return begin({...track,kindLabel:'中文优先'},t.both)
       }
-      begin({...track,kindLabel:'原文'},rows)
+      const body=articleStart(rows,track,snapshot)
+      begin({...track,kindLabel:track.preface?'原文（略过题录）':'原文'},body)
     }catch(e){
       if(seq===job){
         loading=''
@@ -9758,6 +9802,7 @@ const paperAudio=(()=>{
       return
     }
     const data={...track,parts,rate}
+    if(track.notice&&!panel.open)openPlayer()
     if(android()){
       initializing=true
       loading='正在准备语音…'
@@ -9780,8 +9825,8 @@ const paperAudio=(()=>{
     accept({state:'error',error})
   }
   function statusWeb(i,state){
-    const {parts,kind,kindLabel,id,title}=webTrack
-    accept({...parts[i],id,title,kind,kindLabel,state,count:parts.length,index:i,rate})
+    const {parts,kind,kindLabel,id,title,notice}=webTrack
+    accept({...parts[i],id,title,kind,kindLabel,notice,state,count:parts.length,index:i,rate})
   }
   function playWeb(i){
     const track=webTrack
@@ -9815,7 +9860,7 @@ const paperAudio=(()=>{
   }
   function operate(k){
     if(k==='open')return openPlayer()
-    if(k==='settings')return window.yanyuPhone?.listen('settings')
+    if(k==='settings'||k==='voices')return window.yanyuPhone?.listen(k)
     if(k==='cancel'){
       if(initializing&&android())window.yanyuPhone.listen('stop')
       job++;transfer=null;initializing=false;loading=''
