@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta name="yanyu-build" content="5ebd57fb10c31e15"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold"><meta name="yanyu-revision" content="585d50d6">
+<head><meta name="yanyu-build" content="5bfc2ff63abfb018"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold"><meta name="yanyu-revision" content="a60af699">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
@@ -9246,7 +9246,10 @@ const appUpdates=(()=>{
     // on the home feed, and count down while that screen stays in focus.
     if(legacy)new MutationObserver(offer).observe(document.documentElement,{attributes:true,attributeFilter:['class']})
     window.addEventListener('yanyu-release',offer)
-    window.addEventListener('online',refresh)
+    window.addEventListener('online',()=>{
+      if(!legacy&&!document.hidden)send('check')
+      refresh()
+    })
     document.addEventListener('visibilitychange',refresh)
     window.addEventListener('focus',()=>legacy?refresh():offer())
     window.addEventListener('blur',()=>{clearTimeout(timer);since=0})
@@ -9652,6 +9655,7 @@ const paperAudio=(()=>{
   let rate=1
   try{const n=Number(localStorage.getItem(speedKey));if(speeds.includes(n))rate=n}catch{}
   let choice=null,current=null,transfer=null,webTrack=null,job=0,loading='',problem='',request=0,say=null,initializing=false
+  let starting=null,voiceCheck=0
   const bar=document.createElement('aside')
   bar.className='listenDock'
   bar.setAttribute('aria-label','听论文播放器')
@@ -9816,8 +9820,43 @@ const paperAudio=(()=>{
     if(browser()&&!android())voices()
     openPanel('听论文','<div class="listenBody">'+content()+'</div>')
   }
+  function startAndroid(data){
+    initializing=true
+    loading='正在准备语音…'
+    transfer=data
+    paint()
+    window.yanyuPhone.listen('start')
+  }
+  function abandonCheck(){
+    clearTimeout(voiceCheck)
+    voiceCheck=0
+    starting=null
+  }
   function accept(next){
     if(next?.state==='idle'&&loading&&!initializing)return
+    // Some engines enumerate downloaded packs late on the first request
+    // after boot. Recheck the same queue once, only before any audio plays.
+    if(starting&&next?.state==='error'&&/^手机缺少.+本地语音/.test(next.error)&&
+        reader.open&&!document.hidden&&active?.id===starting.id){
+      const data=starting,seq=job
+      abandonCheck()
+      current=transfer=null
+      initializing=false
+      loading='正在重新确认本地语音包…'
+      paint()
+      voiceCheck=setTimeout(()=>{
+        voiceCheck=0
+        if(seq!==job)return
+        if(document.hidden||!reader.open||active?.id!==data.id||!android()){
+          loading=''
+          paint()
+          return
+        }
+        startAndroid(data)
+      },2000)
+      return
+    }
+    if(next?.state!=='loading'||next.index>0)abandonCheck()
     transfer=null
     initializing=false
     loading=''
@@ -9865,6 +9904,7 @@ const paperAudio=(()=>{
   async function select(kind){
     const info=readingDesk.voicePage()
     if(!info)return
+    abandonCheck()
     const snapshot=info.privateFile?null:window.yanyuCloud?.speechSnapshot()
     problem=''
     choice=null
@@ -9931,12 +9971,8 @@ const paperAudio=(()=>{
     const data={...track,parts,rate}
     if(track.notice&&!panel.open)openPlayer()
     if(android()){
-      initializing=true
-      loading='正在准备语音…'
-      transfer=data
-      paint()
-      window.yanyuPhone.listen('start')
-      return
+      starting=data
+      return startAndroid(data)
     }
     stopWeb()
     webTrack=data
@@ -9989,6 +10025,7 @@ const paperAudio=(()=>{
     if(k==='open')return openPlayer()
     if(k==='settings'||k==='voices')return window.yanyuPhone?.listen(k)
     if(k==='cancel'){
+      abandonCheck()
       if(initializing&&android())window.yanyuPhone.listen('stop')
       job++;transfer=null;initializing=false;loading=''
       closePanel();paint();return
@@ -10007,6 +10044,7 @@ const paperAudio=(()=>{
       rate=speeds[(speeds.indexOf(rate)+1)%speeds.length]
       try{localStorage.setItem(speedKey,String(rate))}catch{}
     }
+    if(['stop','prev','next','pause'].includes(k))abandonCheck()
     if(k==='stop'){choice=null;job++}
     if(android())return window.yanyuPhone.listen(k==='speed'?'speed-'+Math.round(rate*100):k)
     if(!webTrack)return
@@ -10032,7 +10070,12 @@ const paperAudio=(()=>{
     operate(btn.dataset.audio)
   })
   panel.addEventListener('close',()=>{if(!panel.open){choice=null;problem=''}})
-  window.addEventListener('pagehide',()=>{if(webTrack)stopWeb()})
+  function cancelVoiceCheck(){
+    if(voiceCheck){abandonCheck();loading='';paint()}
+  }
+  reader.addEventListener('close',cancelVoiceCheck)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelVoiceCheck()})
+  window.addEventListener('pagehide',()=>{abandonCheck();if(webTrack)stopWeb()})
   const api={trigger,accept,take(){const data=transfer;transfer=null;return data},
     busy:()=>!!(current||loading||initializing)}
   window.yanyuAudio=api
