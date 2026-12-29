@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta name="yanyu-build" content="64f642ce306493db"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold"><meta name="yanyu-revision" content="bf427f22">
+<head><meta name="yanyu-build" content="44c2eb70a0fac995"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold"><meta name="yanyu-revision" content="026c6596">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
@@ -9575,7 +9575,9 @@ const paperAudio=(()=>{
   }
   function guide(){
     const p=active
-    if(!p)return []
+    // In the public feed a record without an abstract can display its
+    // citation instead. Author names are neither a guide nor a language cue.
+    if(!p||p.guide?.source==='作者与出处')return []
     const rows=p.external?[['导读',p.guide?.hook],['方法',p.guide?.method],['术语',p.guide?.term],['再想一步',p.guide?.deeper]]:
       [['导读',p.summary],['方法',p.method],['研究局限',p.limit]]
     return rows.filter(x=>clean(x[1]))
@@ -9657,7 +9659,8 @@ const paperAudio=(()=>{
         (s.full?option('full',title,s.unit==='页'&&s.open?ch+' · PDF 文字层':s.excerpt&&!s.open?'逐节朗读已收录的正文节选':ch,true):'')+
         (rows.length?option('translated','听中文译文','仅朗读当前已显示的译文'): '')+
         (s.points.length?option('spots','只听重点',s.points.map(x=>x[0]).join('、')):'')+
-        (s.guide&&guide().length?option('guide','听导读','研究问题、方法与解读',!s.full):'')+'</section>'
+        (s.guide?(guide().length?option('guide','听导读','研究问题、方法与解读',!s.full):
+          option('title','听题名','按原文朗读论文标题',!s.full)):'')+'</section>'
     }
     return html+'<p class="listenHint">'+(android()?'使用手机本地语音。可锁屏播放，通知栏能暂停和继续。':'使用设备本地语音。需要锁屏播放时，请使用研遇安卓版。')+'</p>'
   }
@@ -9744,10 +9747,11 @@ const paperAudio=(()=>{
     choice=null
     const title=clean(info.title)
     const track={kind,title,id:info.id,privateFile:info.privateFile,
-      kindLabel:({full:'正文',guide:'导读',spots:'重点原句',translated:'当前译文'})[kind]}
+      kindLabel:({full:'正文',guide:'导读',title:'题名',spots:'重点原句',translated:'当前译文'})[kind]}
     const seq=++job
     if(kind!=='full'){
-      const rows=kind==='guide'?guide():kind==='spots'?info.points:
+      const rows=kind==='title'?[['题名',active?.original||title]]:
+        kind==='guide'?guide():kind==='spots'?info.points:
         translations(info.open).map((str,i)=>['译文',str,-1,i,'','zh'])
       return begin(track,rows)
     }
@@ -9866,7 +9870,7 @@ const paperAudio=(()=>{
       job++;transfer=null;initializing=false;loading=''
       closePanel();paint();return
     }
-    if(['guide','spots','translated','full'].includes(k))return select(k)
+    if(['title','guide','spots','translated','full'].includes(k))return select(k)
     if(choice&&['both','original','chinese'].includes(k)){
       const label={both:'译文优先',original:'原文',chinese:'只听中文'}[k]
       return begin({...choice.track,kindLabel:label},choice.plan[k])
