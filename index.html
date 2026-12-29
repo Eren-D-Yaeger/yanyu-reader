@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta name="yanyu-build" content="44c2eb70a0fac995"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold"><meta name="yanyu-revision" content="026c6596">
+<head><meta name="yanyu-build" content="5ebd57fb10c31e15"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold"><meta name="yanyu-revision" content="585d50d6">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
@@ -1446,6 +1446,18 @@ html[data-paper-link] #feed .art,html:has(#reader[open]) #feed .art{background-i
   .deskHint{display:block;margin:2px 0 10px}
   .deskHint>a{display:flex;justify-content:start}
   .deviceInfo{font-size:15px}
+}
+.androidUpgrade{margin:4px 0 16px;padding:13px 14px;background:#edf5ef;color:#123e33;border-left:3px solid var(--green);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.androidUpgrade[hidden],.androidUpgrade [hidden]{display:none!important}
+.androidUpgrade b{font-size:16px;line-height:1.5}
+.androidUpgrade small{display:block;color:#425d52;font-size:13px;line-height:1.55;margin-top:2px}
+.androidUpgrade>div:last-child{display:flex;justify-content:flex-end;align-items:center;flex:none;gap:5px}
+.androidUpgrade button{padding:0 12px;font-size:14px;min-height:44px;min-width:48px;font-weight:550}
+.androidUpgrade .later{color:#31574e}
+.androidUpgrade .install{background:#104f43;color:white;border-radius:5px}
+@media(max-width:550px){
+  .androidUpgrade{align-items:stretch;flex-direction:column;gap:5px}
+  .androidUpgrade button{padding:0 16px}
 }
 
 /* Listening is attached to the current paper. A small transport remains
@@ -9145,6 +9157,109 @@ const appUpdates=(()=>{
       }
     }finally{indexing=false}
   }
+  // New packages check on every Activity resume. Earlier packages can also
+  // request a fresh check, even while their own 24-hour result is cached.
+  function phoneUpdates(){
+    const app=navigator.userAgent.match(/\bYanyuAndroid\/(\d+\.\d+\.\d+)/)
+    if(!app)return
+    const legacy=/^1\.[01]\./.test(app[1])
+    const send=word=>{if(window.yanyuPhone)location.href='yanyu-reader://'+word}
+    const card=document.createElement('aside')
+    card.className='androidUpgrade'
+    card.hidden=true
+    card.setAttribute('aria-label','研遇更新')
+    card.innerHTML='<div><b role="status"></b><small></small></div>'+
+      '<div><button type="button" class="later">稍后</button><button type="button" class="install"></button></div>'
+    document.getElementById('feed').before(card)
+    const title=card.querySelector('b'),sub=card.querySelector('small')
+    const ok=card.querySelector('.install'),later=card.querySelector('.later')
+    let skipped='',timer=0,recheck=0,since=0,action=''
+    function ready(){
+      return !pending&&!document.hidden&&!document.querySelector('dialog[open]')&&
+        !window.yanyuAudio?.busy()&&!query.value&&view==='home'&&channel==='feed'&&
+        !subject&&!typeFilter&&!labelFilter&&!document.activeElement?.matches('input,textarea,[contenteditable]')
+    }
+    function offer(){
+      clearTimeout(timer)
+      const phone=window.yanyuPhone
+      const d=phone?.release?.()||{}
+      const old=legacy&&document.documentElement.classList.contains('androidUpdateReady')
+      const v=d.newVersion||'latest'
+      const show=old||['downloading','ready','cached','permission','retry','downloadError','installing'].includes(d.state)
+      if(!phone||!show||skipped===v||!ready()){
+        card.hidden=true
+        since=0
+        return
+      }
+      const auto=d.state==='ready'&&d.allowed&&d.automatic&&phone.idle?.()&&scrollY<=8
+      const name=d.newVersion?'研遇 '+d.newVersion:'研遇有新版本'
+      let label='安装更新',headline=name+' 已下载',detail='覆盖安装会保留笔记和收藏。'
+      action='install'
+      if(!auto)since=0
+      if(old){
+        label='下载更新';headline=name;detail='请直接覆盖安装，保留笔记和收藏。';action='download'
+      }else if(d.state==='downloading'){
+        label='';headline='正在下载 '+name;detail='下载完成后可直接安装。'
+      }else if(d.state==='installing'){
+        label='';headline='正在安装 '+name;detail='安装完成后可重新打开研遇。'
+      }else if(d.state==='downloadError'){
+        label='重试';headline='更新未下载或未通过验证';detail='可以继续使用当前版本。';action='check'
+      }else if(d.state==='permission'){
+        label='去允许';headline='允许研遇安装更新';detail='也可在“版本与更新”中用浏览器下载。'
+      }else if(d.state==='retry'){
+        label='重新安装';headline='更新尚未完成'
+      }else if(auto){
+        if(!since)since=performance.now()
+        const seconds=Math.ceil(5-(performance.now()-since)/1000)
+        if(seconds<=0){
+          since=0
+          send('auto-install')
+          return
+        }
+        detail=seconds+' 秒后自动安装，研遇会暂时关闭。'
+        label='立即安装'
+        timer=setTimeout(offer,1000)
+      }else if(!d.allowed)detail='首次安装更新需要在系统设置中允许研遇安装应用。'
+      card.hidden=false
+      if(title.textContent!==headline)title.textContent=headline
+      sub.textContent=detail
+      ok.textContent=label
+      ok.hidden=!label
+      later.hidden=d.state==='installing'
+      later.onclick=()=>{skipped=v;offer()}
+      ok.onclick=()=>{clearTimeout(timer);since=0;send(action)}
+    }
+    function refresh(){
+      clearTimeout(recheck)
+      since=0
+      if(document.hidden){offer();return}
+      skipped=''
+      if(!legacy){offer();return}
+      const probe=attempt=>{
+        if(document.hidden)return
+        if(window.yanyuPhone){send('check');offer();return}
+        if(attempt<10)recheck=setTimeout(()=>probe(attempt+1),450)
+      }
+      recheck=setTimeout(()=>probe(0),250)
+    }
+    // Users can keep listening, searching and editing. Only show the update
+    // on the home feed, and count down while that screen stays in focus.
+    if(legacy)new MutationObserver(offer).observe(document.documentElement,{attributes:true,attributeFilter:['class']})
+    window.addEventListener('yanyu-release',offer)
+    window.addEventListener('online',refresh)
+    document.addEventListener('visibilitychange',refresh)
+    window.addEventListener('focus',()=>legacy?refresh():offer())
+    window.addEventListener('blur',()=>{clearTimeout(timer);since=0})
+    document.addEventListener('close',()=>setTimeout(offer,100),true)
+    document.addEventListener('click',e=>{
+      if(e.target.closest('.androidUpgrade'))return
+      if(e.target.closest('[data-page],[data-action],[data-audio],.open'))setTimeout(offer,100)
+    })
+    new MutationObserver(offer).observe(document.getElementById('mobile'),{childList:true})
+    const dock=document.querySelector('.listenDock')
+    if(dock)new MutationObserver(offer).observe(dock,{attributes:true,attributeFilter:['hidden']})
+    refresh()
+  }
   function apply(manual=false){
     if(!pending||document.hidden||reader.open||reel.open||window.yanyuAudio?.busy()||/^#(?:read|paper)\//.test(location.hash))return false
     if(!manual&&(document.querySelector('dialog[open]')||query.value||scrollY>8||
@@ -9173,6 +9288,13 @@ const appUpdates=(()=>{
         const v=await res.json()
         if(!/^[0-9a-f]{16}$/.test(v?.build))return 'failed'
         if(v.build===code){
+          // Ingestion doesn't change the shell build. Refresh only after a
+          // new public collection has actually been produced.
+          if(hosted&&!deskCloud&&!indexing&&!singlePaper&&lastIndex&&
+             typeof v.library==='string'&&v.library&&v.library!==document.documentElement.dataset.cloudUpdate){
+            lastIndex=0
+            catalog()
+          }
           pending=''
           try{sessionStorage.removeItem('yanyu.updating')}catch{}
           return 'current'
@@ -9185,6 +9307,7 @@ const appUpdates=(()=>{
     return checking
   }
   if(code&&(localService||hosted)){
+    if(hosted&&!deskCloud)setTimeout(phoneUpdates,0)
     if(hosted&&!deskCloud&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{})
     if(hosted)catalogReady=Promise.resolve().then(async()=>{
       if(/^#(?:read|paper)\//.test(location.hash)){

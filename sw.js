@@ -1,7 +1,7 @@
 // Cache only this reader's public shell and material served under its own path.
 const scope=new URL(self.registration.scope)
 const prefix='yanyu-public-'+scope.pathname+'-'
-const name=prefix+'44c2eb70a0fac995'
+const name=prefix+'5ebd57fb10c31e15'
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(name)
   await cache.add(new Request(new URL('./',scope),{cache:'reload'}))

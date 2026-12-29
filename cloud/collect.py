@@ -324,6 +324,11 @@ def stage(root,state,site):
         if sha256(src.read_bytes()).hexdigest()!=key:raise ValueError('text checksum')
         shutil.copyfile(src,site/'texts'/fn)
     save(site/'cloud.json',doc)
+    # Keep the version endpoint fresh even for a data-only scheduled run.
+    # The reading shell and its offline cache need no rebuild for new papers.
+    if doc.get('utc'):
+        version=json.loads((site/'version.json').read_bytes())
+        save(site/'version.json',dict(version,library=doc['utc']))
     publish_cards(site,seed,doc['records'],curated)
     deployed=sum(p.stat().st_size for p in site.rglob('*') if p.is_file())
     print('Published bytes',deployed,'near Pages capacity' if deployed>850000000 else '',flush=True)
