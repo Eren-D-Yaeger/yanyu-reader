@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta name="yanyu-build" content="cab57e0776c258af"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold"><meta name="yanyu-revision" content="a76ac13f">
+<head><meta name="yanyu-build" content="172e1931bbbed0be"><meta name="yanyu-catalog" content="catalog.json"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="yanyu-publications" content="octopus,whale,friends,w78755bfc277d6804d1bb8433,wc475d5cb16e2e50ee9d54462,w78a69fa0dda2905857704143,wbe17abf4a30a8fafb5070e02,w78e7c066b02fcfa2e1896c81,w7125c9ecc1c73dcb0bc3d018,w55381470bac9a6aada8c2029,wc62015cf4ba82a958c01fd15,w46c56bb9e67bccce2b9a6afa,w090bd35ab79581a526c40c6c,w9cdf4a815438bafc92c0b61c,w6c89cc94627a4a6986b251e5,w56c067d4ded0c4dff10dda86,crow,read,dream,alphafold"><meta name="yanyu-revision" content="b7c24ff5">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
@@ -6515,8 +6515,8 @@ const doiOf=p=>typeof p?.doi==='string'&&/^10\.\d{4,9}\/[^\s?#<>"\\]{1,350}$/i.t
 p.doi.split('/').every(t=>t&&t!=='.'&&t!=='..')?p.doi.toLowerCase():''
 const pmcId=url=>url?.match(/^https:\/\/pmc\.ncbi\.nlm\.nih\.gov\/articles\/(PMC\d+)\/?$/)?.[1]
 const pmcURL=id=>'https://pmc.ncbi.nlm.nih.gov/articles/'+id+'/'
-// A metadata record cannot choose a fetch destination. Only the EBI API can
-// supply text, and only after validating its DOI and licence in liveDocument.
+// The reader derives both official service URLs from one PMC identifier.
+// liveDocument verifies the returned PMCID, DOI and licence before use.
 function europeRecord(p,rows){
 const doi=doiOf(p)
 if(!doi||!Array.isArray(rows))return
@@ -10337,21 +10337,42 @@ url:'https://pmc.ncbi.nlm.nih.gov/articles/'+m.pmcid+'/',live:m.pmcid}
 }
 async function liveDocument(p,opts,c=cloudCopies.get(p.id)){
 if(!c.live)return cloudDocument(p,await quickReading.parts(c,opts),c)
-const xml=await readResource(c.addr,opts,r=>r.text())
-const doc=new DOMParser().parseFromString(xml,'application/xml')
-const body=doc.querySelector('article > body')
-const doi=doc.querySelector('article-meta article-id[pub-id-type="doi"]')?.textContent.trim().toLowerCase()
-const rights=doc.querySelector('article-meta permissions')
+const pm=c.addr.match(/^https:\/\/www\.ebi\.ac\.uk\/europepmc\/webservices\/rest\/(PMC\d+)\/fullTextXML$/)?.[1]
+if(!pm)throw Error('identity')
+// Use the same PMCID at NCBI first. Retry only a transport error or an
+// unavailable full record, never a different paper or an unsuitable licence.
+// The two services receive no reader history, site credentials or search terms.
+const parent=opts.controller.signal,controller=new AbortController()
+const cancel=()=>controller.abort()
+if(parent.aborted)throw Error('cancelled')
+parent.addEventListener('abort',cancel,{once:true})
+const parse=async r=>new DOMParser().parseFromString(await r.text(),'application/xml')
+let doc
+try{
+const url='https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pmc&id='+pm.slice(3)+'&retmode=xml&tool=yanyu_reader'
+doc=await readResource(url,{...opts,controller,idle:4500,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'},parse)
+}catch{}finally{parent.removeEventListener('abort',cancel)}
+if(parent.aborted)throw Error('cancelled')
+if(!doc?.querySelector('article > body')||doc.querySelector('parsererror'))
+doc=await readResource(c.addr,{...opts,redirect:'error'},parse)
+if(parent.aborted)throw Error('cancelled')
+const article=doc.querySelector('article')
+const body=article?.querySelector(':scope > body')
+const meta=article?.querySelector(':scope > front > article-meta')
+const doi=meta?.querySelector('article-id[pub-id-type="doi"]')?.textContent.trim().toLowerCase()
+const rights=meta?.querySelector('permissions')
+if(!body||!doi||doi!==p.doi?.toLowerCase()||doc.querySelector('parsererror')||
+/retract|withdraw/i.test(article.getAttribute('article-type')||'')||
+meta.querySelector('related-article[related-article-type="retraction-in"]'))throw Error('identity')
+const articleId=meta.querySelector('article-id[pub-id-type="pmcid"],article-id[pub-id-type="pmc"]')?.textContent.trim()
+if(!articleId||articleId.replace(/^PMC/,'')!==pm.slice(3))throw Error('identity')
 // JATS permits the licence URL on license itself or on the URI in license-p.
 const license=rights?.querySelector('license')
 const href=node=>node?.getAttributeNS('http://www.w3.org/1999/xlink','href')||node?.getAttribute('xlink:href')
 const url=(href(license)||href(license?.querySelector('license-p ext-link[ext-link-type="uri"]'))||
 license?.querySelector('license_ref')?.textContent)?.trim().replace(/^http:\/\//,'https://')
-const articleId=doc.querySelector('article-meta article-id[pub-id-type="pmcid"]')?.textContent.trim()
-if(!body||doi!==p.doi?.toLowerCase()||articleId&&/^PMC\d+$/.test(articleId)&&
-!c.addr.endsWith('/'+articleId+'/fullTextXML'))throw Error('identity')
 if(!/^https:\/\/creativecommons\.org\/(?:licenses\/by\/[34]\.0|publicdomain\/zero\/1\.0)\/?$/.test(url))throw Error('source')
-const blocks=[...body.children,...doc.querySelectorAll('article > back')].map(section=>
+const blocks=[...body.children,...article.querySelectorAll(':scope > back')].map(section=>
 [...section.querySelectorAll('title,p:not(p p),ref')].filter(n=>!n.parentNode.closest('ref')).map(n=>n.textContent.trim()).join('\n\n')||section.textContent.trim()).filter(Boolean)
 if(!blocks.length)throw Error('none')
 Object.assign(c,{parts:blocks.length,credit:rights.textContent.slice(0,650),license:url})
