@@ -1,20 +1,18 @@
-"""Yanyu public library. Only public source records, no local account or database."""
+"""Refresh public metadata only. Serve existing licensed copies without refetching them."""
 from pathlib import Path
 from html import unescape
-from datetime import date, datetime, timezone, timedelta
+from datetime import datetime, timezone, timedelta
 from hashlib import sha256
 import argparse, base64, json, os, re, shutil, time
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
-from xml.etree import ElementTree as ET
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 CC='https://creativecommons.org/licenses/by/4.0/'
-DATA='https://pmc-oa-opendata.s3.amazonaws.com/'
 API='https://www.ebi.ac.uk/europepmc/webservices/rest/search?'
 UID=re.compile('w[0-9a-f]{24}')
 PM=re.compile(r'PMC\d+')
 DOI=re.compile(r'10\.\d{4,9}/[a-z0-9()/_:;.+-]+')
-FIELDS='id original year date category kind source doi url journal author issns version lang'.split()
+FIELDS='id original year date category kind source doi url journal author issns version lang abstract live'.split()
 
 def encode(value):
     return json.dumps(value,ensure_ascii=False,separators=(',',':')).encode()
@@ -25,14 +23,28 @@ def save(path,value):
     tmp.write_bytes(encode(value))
     os.replace(tmp,path)
 
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):
+        return None
+
 def get(url):
-    req=Request(url,headers={'User-Agent':'YanyuReader/1.0 (+https://github.com/Eren-D-Yaeger/yanyu-reader)'})
-    with urlopen(req,timeout=17) as r:
+    # Never follow a PDF, publisher link, XML endpoint or redirect from search.
+    if not url.startswith(API):raise ValueError('only Europe PMC metadata search is permitted')
+    req=Request(url,headers={'Accept':'application/json',
+        'User-Agent':'YanyuReader/1.0 (+https://github.com/Eren-D-Yaeger/yanyu-reader)'})
+    with build_opener(NoRedirect).open(req,timeout=25) as r:
+        if r.headers.get_content_type()!='application/json':raise ValueError('expected search metadata')
         return r.read()
+
+def plain(value):
+    if not isinstance(value,str):return ''
+    text=unescape(value)
+    text=re.sub(r'</?(?:h[1-6]|br|p|div|section|title)\b[^>]*>', ' ',text,flags=re.I)
+    return ' '.join(re.sub(r'</?[a-zA-Z][\w:.-]*(?:\s[^<>]*)?/?>','',text).split())
 
 def recent(today,fetch=get,*,deposited=False,terms=()):
     query='LICENSE:"cc by" AND HAS_PDF:Y AND IN_PMC:Y AND HAS_DOI:Y AND FIRST_PDATE:[%s TO %s] SORT_DATE:y'%(today-timedelta(days=45), today)
-    options=dict(query=query,format='json',pageSize=160)
+    options=dict(query=query,format='json',resultType='core',pageSize=160)
     if deposited:
         # A paper may enter the OA archive months after first publication.
         options.update(query=('LICENSE:"cc by" AND HAS_PDF:Y AND IN_PMC:Y AND HAS_DOI:Y '
@@ -45,53 +57,42 @@ def recent(today,fetch=get,*,deposited=False,terms=()):
             today-timedelta(days=730),today,title_clause),pageSize=32)
     data=json.loads(fetch(API+urlencode(options)))
     for item in data['resultList']['result']:
-        pm=item.get('pmcid','')
-        doi=item.get('doi','').lower()
-        when=item.get('firstPublicationDate','')
+        if not isinstance(item,dict):continue
+        pm=plain(item.get('pmcid'))
+        doi=plain(item.get('doi')).lower()
+        when=plain(item.get('firstPublicationDate'))
         if not PM.fullmatch(pm) or not DOI.fullmatch(doi) or not re.fullmatch(r'\d{4}-\d\d-\d\d',when) or when>str(today):continue
-        title=re.sub('<[^>]*>','',unescape(item.get('title') or '')).strip().rstrip('.')
-        # A correction may repeat the complete original title and DOI terms.
+        title=plain(item.get('title')).rstrip('.')
+        author=plain(item.get('authorString'))
+        # "core" contains a nested journal, abstract and publication-type list.
+        types=(item.get('pubTypeList') or {}).get('pubType',[])
+        types=' '.join([plain(item.get('pubType')),*(plain(t) for t in types)])
+        if item.get('isRetracted') in ('Y',True) or re.search(
+            r'\b(?:retraction|retracted publication|published erratum|editorial|withdrawn)\b',types,re.I):continue
         if re.match(r'^(?:editorial(?: note)?|correction|erratum|corrigendum|addendum|withdrawn|'
                     r'expression of concern|publisher.s note|author correction|publisher correction)'
                     r'(?:\s*[:–—-]|\s+(?:to|for)\s+|$)',title,re.I):continue
-        if re.search(r'\b(?:retraction|retracted publication|published erratum|editorial)\b',item.get('pubType') or '',re.I):continue
-        if not 13<=len(title)<=600 or not item.get('authorString') or 'retract' in title.lower():continue
+        if not 13<=len(title)<=600 or not author or 'retract' in title.lower():continue
         if terms and not any(' '+term+' ' in title_words(title) for term in terms):continue
-        yield dict(id='w'+sha256(('doi:'+doi).encode()).hexdigest()[:24],original=title,year=int(when[:4]),date=when,
-              category='综合研究',kind='期刊论文',source='Europe PMC',doi=doi,url='https://pmc.ncbi.nlm.nih.gov/articles/'+pm+'/',
-              journal=item.get('journalTitle') or 'Europe PMC',author=item['authorString'][:190],
-              issns=re.findall(r'\d{4}-\d{3}[0-9X]',item.get('journalIssn') or ''),version='',lang='')
+        journal=(item.get('journalInfo') or {}).get('journal') or {}
+        codes=[journal.get('issn'),journal.get('essn'),item.get('journalIssn')]
+        issns=list(dict.fromkeys(re.findall(r'\d{4}-\d{3}[0-9X]', ' '.join(map(plain,codes)))))
+        row=dict(id='w'+sha256(('doi:'+doi).encode()).hexdigest()[:24],original=title,year=int(when[:4]),date=when,
+            category='综合研究',kind='期刊论文',source='Europe PMC',doi=doi,url='https://pmc.ncbi.nlm.nih.gov/articles/'+pm+'/',
+            journal=plain(journal.get('title') or item.get('journalTitle')) or 'Europe PMC',author=author[:190],
+            issns=issns,version='',lang=plain(item.get('language'))[:24])
+        # A free-to-read page alone does not indicate a reusable abstract or
+        # a confirmed body. The reader rechecks the DOI and licence on click.
+        if (item.get('isOpenAccess')=='Y' and plain(item.get('license')).lower()=='cc by'
+                and item.get('inEPMC')!='N'):
+            row['live']=pm
+            abstract=plain(item.get('abstractText'))
+            if abstract:row['abstract']=abstract[:12000]
+        yield row
 
 def pmid(row):
-    m=re.fullmatch(r'https://pmc\.ncbi\.nlm\.nih\.gov/articles/(PMC\d+)/?',row['url'])
+    m=re.fullmatch(r'https://pmc\.ncbi\.nlm\.nih\.gov/articles/(PMC\d+)/?',row.get('url',''))
     return m[1] if m else ''
-
-def article(row,fetch=get):
-    pm=pmid(row)
-    if not pm or not row.get('doi') or not row.get('author'):return
-    base=DATA+pm+'.1/'+pm+'.1.'
-    meta=json.loads(fetch(base+'json'))
-    if (meta.get('license_code')!='CC BY' or meta.get('is_pmc_openaccess') is not True or
-        meta.get('is_retracted') is not False or meta.get('pmcid')!=pm or meta.get('version')!=1 or
-        (meta.get('doi') or '').lower()!=row['doi'].lower() or not meta.get('text_url')):return
-    doc=ET.fromstring(fetch(base+'xml'))
-    rights=doc.find('./front/article-meta/permissions')
-    if rights is None:return
-    links={v.replace('http://','https://').rstrip('/')+'/' for a in rights.iter() for k,v in a.attrib.items() if k.endswith('href') and 'creativecommons.org/' in v}
-    if links!={CC} or not doc.findall('./body//p'):return
-    body=fetch(base+'txt').decode('utf8').strip()
-    if len(body)<1800 or row['doi'].lower() not in body.lower():return
-    parts=[]
-    while len(body)>3800:
-        k=body.rfind('\n',1500,3800)
-        if k<0:k=body.rfind(' ',1500,3800)
-        if k<0:k=3800
-        parts.append(body[:k].strip())
-        body=body[k:].strip()
-    if body:parts.append(body)
-    key=sha256(encode(parts)).hexdigest()
-    note=' '.join(''.join(rights.itertext()).split())
-    return dict(text=key,license=CC,credit=note[:1000],file=base+'pdf',parts=len(parts)),parts
 
 def published_ids(root):
     with (root/'index.html').open(encoding='utf8') as f:
@@ -120,10 +121,9 @@ def title_words(title):
     return ' '+re.sub(r'[^a-z0-9]+',' ',title.lower()).strip()+' '
 
 def coverage_gaps(rows,groups,curated):
-    # Count verified, distinct, reflowable texts. Use the feed to confirm
-    # actual coverage after publishing. Short forms can be ambiguous in PMC.
-    texts={r['text']:title_words(r['original']) for r in rows
-           if r.get('text') and r['id'] not in curated and not r.get('remote')}
+    # A subject can now be covered by an abstract without hosting a paper.
+    texts={(r.get('doi') or r.get('text') or r['id']):title_words(r['original']) for r in rows
+           if (r.get('abstract') or r.get('text')) and r['id'] not in curated and not r.get('remote')}
     sparse=[]
     for name,terms in groups.items():
         needles=[' '+t+' ' for t in terms]
@@ -141,20 +141,21 @@ def tick(seed,state,batch=20,fetch=get,curated=(),groups=None):
     today=datetime.now(timezone.utc).date()
     index=state/'cloud.json'
     stored=json.loads(index.read_bytes()) if index.exists() else {'records':[]}
-    queue=state/'attempts.json'
-    attempts=json.loads(queue.read_bytes()) if queue.exists() else {}
     original={r['id']:r for r in seed}
     extra={r['id']:r for r in stored['records']}
-    bydoi={r.get('doi','').lower():r for r in [*extra.values(),*seed] if r.get('doi')}
+    bydoi={r['doi'].lower():r['id'] for r in [*extra.values(),*seed] if r.get('doi')}
     fresh=[];recently_deposited=[];errors=0;failures=0
     def discover(group,**options):
         for r in recent(today,fetch,**options):
             uid=r['id']
-            same=bydoi.get(r['doi'])
-            if same and (same['id']!=uid or same.get('text') or same.get('remote')):continue
-            if extra.get(uid,{}).get('text'):continue
-            if any(row.get('doi','').lower()!=r['doi'] for row in (original.get(uid),extra.get(uid)) if row):continue
-            bydoi[r['doi']]=r
+            if uid in curated or bydoi.get(r['doi'],uid)!=uid:continue
+            old=[d[uid] for d in (original,extra) if uid in d]
+            if any(row.get('doi','').lower()!=r['doi'] or pmid(row)!=pmid(r) for row in old):continue
+            if old:
+                # Never replace a published body, title, attribution or identifier.
+                # Old jobs' retry dates concern full text and must not delay indexing.
+                if not (r.get('abstract') and not any(x.get('abstract') for x in old)) and not (
+                    r.get('live') and not any(x.get('live') or x.get('text') or x.get('remote') for x in old)):continue
             group.append(r)
     for deposited,group in ((False,fresh),(True,recently_deposited)):
         try:
@@ -162,18 +163,13 @@ def tick(seed,state,batch=20,fetch=get,curated=(),groups=None):
         except Exception as e:
             failures+=1
             print('Europe PMC search failed',deposited,type(e).__name__,flush=True)
-    # Reserve work for recent deposits, first publications and the pre-existing queue.
-    prior=[r for r in [*seed,*extra.values()] if pmid(r) and r.get('doi') and not r.get('text')]
-    prior.sort(key=lambda r:attempts.get(r['id'],''))
     work={}
     def take(group,limit):
         for r in group:
             if len(work)>=limit:break
-            uid=r['id']
-            if uid in curated or uid in work or original.get(uid,{}).get('remote') or extra.get(uid,{}).get('text') or attempts.get(uid,'')>=str(today-timedelta(days=7)):continue
-            work[uid]=r
+            if r['id'] not in work:work[r['id']]=r
     # Fill gaps within the usual batch. Keep at least half the slots for
-    # first publications, new deposits and unfinished catalogue records.
+    # first publications and new deposits.
     if groups and batch>=4:
         gaps=coverage_gaps({**original,**extra}.values(),groups,curated)
         lanes=[]
@@ -185,7 +181,7 @@ def tick(seed,state,batch=20,fetch=get,curated=(),groups=None):
             try:
                 discover(rows,terms=terms)
                 lanes.append((3-count,rows))
-                print('Topic',name,'texts',count,'candidates',len(rows),flush=True)
+                print('Topic',name,'indexed',count,'candidates',len(rows),flush=True)
             except Exception as e:
                 errors+=1
                 print('Topic query failed',name,type(e).__name__,flush=True)
@@ -196,33 +192,28 @@ def tick(seed,state,batch=20,fetch=get,curated=(),groups=None):
     regular=batch-len(work)
     offset=len(work)
     take(recently_deposited,offset+max(1,regular//3))
-    take(fresh,offset+max(1,regular*2//3))
-    take(prior,batch)
-    take(recently_deposited,batch)
     take(fresh,batch)
-    added=0;new=0;article_errors=0
-    for uid,r in work.items():
-        try:
-            res=article(r,fetch)
-            attempts[uid]=str(today)
-            if res:
-                info,parts=res
-                save(state/'texts'/(info['text']+'.json'),parts)
-                # Expose a new title only after its verified text has been written.
-                if uid not in original and uid not in extra:new+=1
-                extra[uid]={**{k:r[k] for k in FIELDS if k in r},**info}
-                added+=1
-        except Exception as e:
-            errors+=1
-            article_errors+=1
-            attempts[uid]=str(today-timedelta(days=6))
-            print(pmid(r),type(e).__name__,flush=True)
-        if fetch is get:time.sleep(.32)
-    if not added and (failures==2 or (work and article_errors==len(work))):
+    take(recently_deposited,batch)
+    if failures==2 and not work:
         raise RuntimeError('Sources unavailable. Keep previous snapshot.')
-    save(queue,attempts)
+    new=updated=abstracts=0
+    for uid,r in work.items():
+        old=extra.get(uid) or original.get(uid)
+        if old:
+            row=extra.get(uid) or {k:old[k] for k in FIELDS if k in old}
+            if not (old.get('text') or old.get('remote')) and r.get('live'):row['live']=r['live']
+            updated+=1
+        else:
+            row=r
+            new+=1
+        if r.get('abstract') and not (old and old.get('abstract')):
+            row['abstract']=r['abstract']
+            abstracts+=1
+        extra[uid]=row
+    # "added" is the existing full-text counter. Keep it distinct from new titles.
     out={'utc':datetime.now(timezone.utc).isoformat(timespec='seconds'),'run':os.getenv('GITHUB_RUN_ID',''),
-         'scanned':len(work),'added':added,'new':new,'errors':errors+failures,'records':list(extra.values())}
+         'mode':'metadata-only','scanned':len(work),'added':0,'new':new,'updated':updated,
+         'abstracts':abstracts,'errors':errors+failures,'records':list(extra.values())}
     save(index,out)
     print({k:v for k,v in out.items() if k!='records'},'stored',len(extra),'texts',sum('text' in r for r in extra.values()),flush=True)
     return out
@@ -301,6 +292,32 @@ def reading_points(parts):
 def pick_points(hits):
     return [hits[k] for k,_ in TOPICS if k in hits][:3]
 
+def section_index(site,parts):
+    # One short opening group, then larger contiguous groups. A section,
+    # paragraph and its citation offsets always remain intact.
+    if len(parts)<2:return []
+    chunks=[]
+    first=0
+    n=0
+    for i,part in enumerate(parts):
+        size=len(part.encode('utf8'))
+        if i>first and n+size>(48*1024 if first else 12*1024):
+            chunks.append((first,i))
+            first=i
+            n=0
+        n+=size
+    if not chunks:return []
+    chunks.append((first,len(parts)))
+    index=[]
+    for begin,end in chunks:
+        data=encode(parts[begin:end])
+        digest=sha256(data).hexdigest()
+        path=site/'sections'/(digest+'.json')
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_bytes(data)
+        index.append([begin,end,digest])
+    return index
+
 def publish_cards(site,seed,extra,curated=()):
     # Merge with the same precedence as the public client. Derived files go to
     # the Pages artifact only, never the owner's database or the state branch.
@@ -309,13 +326,13 @@ def publish_cards(site,seed,extra,curated=()):
         old=merged.get(row['id'])
         if not old or (not old.get('text') and not old.get('remote') and row.get('text') and row.get('doi')==old.get('doi')):
             merged[row['id']]=row
-    counts={'curated':len(curated),'text':0,'pdf':0,'remote':0,'guided':0,'points':0}
+    counts={'curated':len(curated),'text':0,'pdf':0,'remote':0,'onDemand':0,'guided':0,'points':0}
     for uid,row in merged.items():
         if not UID.fullmatch(uid):raise ValueError('foreign card')
         if uid in curated:
             save(site/'cards'/(uid+'.json'),dict(paper={k:row[k] for k in FIELDS if k in row},spots=[]))
             continue
-        if not row.get('text') and not row.get('remote'):continue
+        if not (row.get('text') or row.get('remote') or row.get('live')):continue
         paper={k:row[k] for k in [*FIELDS,'file','pages','remote','archive','text','parts','credit','license'] if k in row}
         card={'paper':paper,'spots':[]}
         if row.get('text') and not row.get('archive'):
@@ -327,11 +344,18 @@ def publish_cards(site,seed,extra,curated=()):
             parts=json.loads(raw)
             if len(parts)!=row['parts']:raise ValueError('card length')
             card.update(size=len(raw),spots=reading_points(parts))
+            if len(raw)>64*1024 and len(parts)>1:
+                card['sections']=section_index(site,parts)
+                # Publish the same map on the lightweight card and the
+                # fallback catalogue. Never write it back to cloud-data.
+                row['sections']=card['sections']
             counts['text']+=1
             counts['guided']+=bool(card['spots'])
             counts['points']+=len(card['spots'])
-        else:
+        elif row.get('archive') or row.get('remote'):
             counts['pdf' if row.get('archive') else 'remote']+=1
+        else:
+            counts['onDemand']+=1
         save(site/'cards'/(uid+'.json'),card)
     save(site/'cards'/'counts.json',counts)
     print('Reading cards',counts,flush=True)
@@ -389,8 +413,20 @@ def stage(root,state,site):
             if sha256(src.read_bytes()).hexdigest()!=key:raise ValueError('release checksum')
             shutil.copyfile(src,site/folder/src.name)
     doc=json.loads((state/'cloud.json').read_bytes())
+    byid={r['id']:r for r in seed}
+    changed=False
     for row in doc['records']:
         if not UID.fullmatch(row['id']) or not pmid(row):raise ValueError('foreign record')
+        if 'live' in row and row['live']!=pmid(row):raise ValueError('invalid article reference')
+        # Older clients prefer catalog.json over extra rows without a body.
+        # Merge missing metadata in the artifact only, keeping the seed immutable.
+        old=byid.get(row['id'])
+        if old and old.get('doi','').lower()==row.get('doi','').lower() and pmid(old)==pmid(row):
+            for k in ('abstract','live'):
+                if k=='live' and (old.get('text') or old.get('remote')):continue
+                if row.get(k) and not old.get(k):
+                    old[k]=row[k]
+                    changed=True
         if not row.get('text'):continue
         key=row['text']
         if not re.fullmatch('[0-9a-f]{64}',key) or row['license']!=CC:raise ValueError('invalid license or digest')
@@ -398,13 +434,14 @@ def stage(root,state,site):
         src=state/'texts'/fn
         if sha256(src.read_bytes()).hexdigest()!=key:raise ValueError('text checksum')
         shutil.copyfile(src,site/'texts'/fn)
+    publish_cards(site,seed,doc['records'],curated)
+    if changed or any('sections' in r for r in seed):save(site/'catalog.json',seed)
     save(site/'cloud.json',doc)
     # Keep the version endpoint fresh even for a data-only scheduled run.
     # The reading shell and its offline cache need no rebuild for new papers.
     if doc.get('utc'):
         version=json.loads((site/'version.json').read_bytes())
         save(site/'version.json',dict(version,library=doc['utc']))
-    publish_cards(site,seed,doc['records'],curated)
     deployed=sum(p.stat().st_size for p in site.rglob('*') if p.is_file())
     print('Published bytes',deployed,'near Pages capacity' if deployed>850000000 else '',flush=True)
 

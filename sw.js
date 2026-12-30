@@ -1,7 +1,7 @@
 // Cache only this reader's public shell and material served under its own path.
 const scope=new URL(self.registration.scope)
 const prefix='yanyu-public-'+scope.pathname+'-'
-const name=prefix+'1f1756155a9fa02e'
+const name=prefix+'cab57e0776c258af'
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(name)
   await cache.add(new Request(new URL('./',scope),{cache:'reload'}))
@@ -32,14 +32,15 @@ self.addEventListener('fetch',event=>{
   const shell=path===''||path==='index.html'
   const media=/^media\/[a-f0-9]{64}\.(webp|bin)$/.test(path)
   const card=/^cards\/w[a-f0-9]{24}\.json$/.test(path)
-  if(!shell&&!media&&!card&&!/^(catalog\.json|cloud\.json|texts\/[a-f0-9]{64}\.json|archive\/[a-f0-9]{64}\.pdf|icon-(192|512)\.png|manifest\.webmanifest|publications\/PMC\d+\.1\.pdf)$/.test(path))return
+  const section=/^sections\/[a-f0-9]{64}\.json$/.test(path)
+  if(!shell&&!media&&!card&&!section&&!/^(catalog\.json|cloud\.json|texts\/[a-f0-9]{64}\.json|archive\/[a-f0-9]{64}\.pdf|icon-(192|512)\.png|manifest\.webmanifest|publications\/PMC\d+\.1\.pdf)$/.test(path))return
   if(req.headers.has('Range')||req.headers.has('X-Yanyu-Preview'))return
   // Send the stream to the reader immediately. Cache a second branch in
   // parallel so large files can report progress while still in transit.
   const delivery=(async()=>{
     const cache=await caches.open(name)
     const key=shell?scope.href:url.href
-    if(media){
+    if(media||section){
       const hit=await cache.match(key)
       if(hit)return {response:hit}
     }
